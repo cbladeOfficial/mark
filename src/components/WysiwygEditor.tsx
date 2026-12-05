@@ -24,6 +24,8 @@ interface WysiwygEditorProps {
   zoom: number;
   showRuler: boolean;
   showFormattingGuides: boolean;
+  spellcheckEnabled: boolean;
+  spellcheckLocale: string;
   onActiveFormatsChange: (formats: {
     bold: boolean;
     italic: boolean;
@@ -51,6 +53,8 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       zoom,
       showRuler,
       showFormattingGuides,
+      spellcheckEnabled,
+      spellcheckLocale,
       onActiveFormatsChange,
       onEditLatexChip,
       onEditFieldChip,
@@ -617,6 +621,8 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
                 className="doc-content"
                 contentEditable
                 suppressContentEditableWarning
+                spellCheck={spellcheckEnabled}
+                lang={spellcheckLocale}
                 onInput={scheduleEmitMarkdown}
                 onBlur={emitMarkdownNow}
                 onKeyUp={saveSelection}

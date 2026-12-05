@@ -5,6 +5,7 @@ import type {
   MarkProject,
   PageConfig,
   RibbonTab,
+  SpellcheckPreferences,
   ToolbarPreferences,
   UIThemeConfig,
   ViewMode,
@@ -12,12 +13,16 @@ import type {
 import { applyThemeToRoot } from './styles/themes';
 import {
   createProject,
+  getDetectedSystemLocale,
   loadActiveProjectId,
   loadProjects,
+  loadSpellcheckPrefs,
   loadToolbarPrefs,
   loadUITheme,
+  resolveEnglishSpellcheckLocale,
   saveActiveProjectId,
   saveProjects,
+  saveSpellcheckPrefs,
   saveToolbarPrefs,
   saveUITheme,
   type DocumentTemplate,
@@ -48,6 +53,7 @@ import {
   JsFieldModal,
   LatexModal,
   PdfStudioModal,
+  SpellcheckModal,
   StockMediaModal,
   StyledBoxModal,
   TableModal,
@@ -58,6 +64,8 @@ export function App() {
   const [activeId, setActiveId] = useState<string>(() => loadActiveProjectId(loadProjects()));
   const [uiTheme, setUiTheme] = useState<UIThemeConfig>(() => loadUITheme());
   const [toolbarPrefs, setToolbarPrefs] = useState<ToolbarPreferences>(() => loadToolbarPrefs());
+  const [spellcheckPrefs, setSpellcheckPrefs] = useState<SpellcheckPreferences>(() => loadSpellcheckPrefs());
+  const [systemLocale, setSystemLocale] = useState<string>(() => getDetectedSystemLocale());
 
   const activeProject = useMemo(
     () => projects.find((p) => p.id === activeId) || projects[0],
@@ -87,6 +95,7 @@ export function App() {
   const [stockMediaOpen, setStockMediaOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [customizeToolbarOpen, setCustomizeToolbarOpen] = useState(false);
+  const [spellcheckModalOpen, setSpellcheckModalOpen] = useState(false);
 
   // LaTeX Modal state (supports both new insert and editing existing WYSIWYG chip)
   const [latexModalState, setLatexModalState] = useState<{
@@ -134,6 +143,31 @@ export function App() {
   useEffect(() => {
     saveToolbarPrefs(toolbarPrefs);
   }, [toolbarPrefs]);
+
+  // Fetch system locale from Electron (if desktop) and sync English spellchecker
+  useEffect(() => {
+    window.markDesktop?.getSpellcheckInfo?.()
+      .then((info) => {
+        if (info?.systemLocale) {
+          setSystemLocale(info.systemLocale);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const activeSpellLocale = useMemo(
+    () => resolveEnglishSpellcheckLocale(spellcheckPrefs.localeMode, systemLocale),
+    [spellcheckPrefs.localeMode, systemLocale]
+  );
+
+  useEffect(() => {
+    saveSpellcheckPrefs(spellcheckPrefs);
+    document.documentElement.lang = activeSpellLocale;
+    window.markDesktop?.setSpellcheckConfig?.({
+      enabled: spellcheckPrefs.enabled,
+      locale: activeSpellLocale,
+    }).catch(() => {});
+  }, [spellcheckPrefs, activeSpellLocale]);
 
   // Persist active project ID
   useEffect(() => {
@@ -517,6 +551,8 @@ export function App() {
         onToggleOutline={() => setShowOutline((v) => !v)}
         showFormattingGuides={showFormattingGuides}
         onToggleFormattingGuides={() => setShowFormattingGuides((v) => !v)}
+        spellcheckEnabled={spellcheckPrefs.enabled}
+        onOpenSpellcheck={() => setSpellcheckModalOpen(true)}
         zoom={zoom}
         onZoomChange={setZoom}
         onPrint={() => printDocument(activeProject)}
@@ -557,6 +593,8 @@ export function App() {
               zoom={zoom}
               showRuler={showRuler}
               showFormattingGuides={showFormattingGuides}
+              spellcheckEnabled={spellcheckPrefs.enabled}
+              spellcheckLocale={activeSpellLocale}
               onActiveFormatsChange={setActiveFormats}
               onEditLatexChip={(el, initialTex, displayMode) =>
                 setLatexModalState({ open: true, initialTex, displayMode, targetEl: el })
@@ -572,6 +610,8 @@ export function App() {
               ref={markdownRef}
               value={activeProject.content}
               onChange={(md) => handleContentChange(md)}
+              spellcheckEnabled={spellcheckPrefs.enabled}
+              spellcheckLocale={activeSpellLocale}
             />
           )}
 
@@ -581,6 +621,8 @@ export function App() {
                 ref={markdownRef}
                 value={activeProject.content}
                 onChange={(md) => handleContentChange(md)}
+                spellcheckEnabled={spellcheckPrefs.enabled}
+                spellcheckLocale={activeSpellLocale}
               />
               <PaginatedViewer
                 pages={pagination.pages}
@@ -617,6 +659,9 @@ export function App() {
         words={stats.words}
         characters={stats.characters}
         readingTimeMin={stats.readingTimeMin}
+        spellcheckEnabled={spellcheckPrefs.enabled}
+        spellcheckLocale={activeSpellLocale}
+        onOpenSpellcheck={() => setSpellcheckModalOpen(true)}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         zoom={zoom}
@@ -702,6 +747,15 @@ export function App() {
         prefs={toolbarPrefs}
         onChange={setToolbarPrefs}
         onClose={() => setCustomizeToolbarOpen(false)}
+      />
+
+      <SpellcheckModal
+        open={spellcheckModalOpen}
+        prefs={spellcheckPrefs}
+        systemLocale={systemLocale}
+        resolvedLocale={activeSpellLocale}
+        onChange={setSpellcheckPrefs}
+        onClose={() => setSpellcheckModalOpen(false)}
       />
 
       <JsFieldModal

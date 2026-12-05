@@ -4,6 +4,12 @@ export type MarginPreset = 'normal' | 'narrow' | 'wide' | 'custom';
 export type ViewMode = 'wysiwyg' | 'split' | 'markdown' | 'preview';
 export type RibbonTab = 'file' | 'home' | 'insert' | 'layout' | 'view';
 export type QatItemId = 'outline' | 'undo' | 'redo' | 'newDoc' | 'saveMd' | 'print' | 'pdf' | 'pageBreak';
+export type SpellcheckLocaleMode = 'auto' | 'en-US' | 'en-GB' | 'en-AU' | 'en-CA' | 'en-IN';
+
+export interface SpellcheckPreferences {
+  enabled: boolean;
+  localeMode: SpellcheckLocaleMode;
+}
 
 export interface ToolbarPreferences {
   qatItems: QatItemId[];

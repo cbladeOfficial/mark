@@ -22,6 +22,8 @@ import type {
   QatItemId,
   RadiusStyle,
   RibbonTab,
+  SpellcheckLocaleMode,
+  SpellcheckPreferences,
   ToolbarPreferences,
   UIThemeConfig,
 } from '../types/document';
@@ -1557,6 +1559,97 @@ export const CustomizeToolbarModal: React.FC<{
     </ModalShell>
   );
 };
+
+/* ---------------- 12. English Spellcheck & System Locale Modal ---------------- */
+const ENGLISH_LOCALE_OPTIONS: { value: SpellcheckLocaleMode; label: string }[] = [
+  { value: 'auto', label: 'Auto (Follow System Locale)' },
+  { value: 'en-US', label: 'English (United States · en-US)' },
+  { value: 'en-GB', label: 'English (United Kingdom · en-GB)' },
+  { value: 'en-AU', label: 'English (Australia · en-AU)' },
+  { value: 'en-CA', label: 'English (Canada · en-CA)' },
+  { value: 'en-IN', label: 'English (India · en-IN)' },
+];
+
+export const SpellcheckModal: React.FC<{
+  open: boolean;
+  prefs: SpellcheckPreferences;
+  systemLocale: string;
+  resolvedLocale: string;
+  onChange: (next: SpellcheckPreferences) => void;
+  onClose: () => void;
+}> = ({ open, prefs, systemLocale, resolvedLocale, onChange, onClose }) => (
+  <ModalShell open={open} onClose={onClose} title="English Spell Checking & Locale" width={480}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <label
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '10px 12px',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid var(--ui-border)',
+          background: 'var(--ui-surface)',
+          cursor: 'pointer',
+          fontWeight: 600,
+          fontSize: 13,
+        }}
+      >
+        <span>Enable English Spell Checking</span>
+        <input
+          type="checkbox"
+          checked={prefs.enabled}
+          onChange={(e) => onChange({ ...prefs, enabled: e.target.checked })}
+        />
+      </label>
+
+      <label style={fieldLabelStyle}>
+        <span>English Dictionary / Locale</span>
+        <select
+          className="ribbon-select"
+          value={prefs.localeMode}
+          onChange={(e) =>
+            onChange({ ...prefs, localeMode: e.target.value as SpellcheckLocaleMode })
+          }
+        >
+          {ENGLISH_LOCALE_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div
+        style={{
+          padding: 12,
+          borderRadius: 'var(--radius-sm)',
+          background: 'var(--ui-surface)',
+          border: '1px solid var(--ui-border)',
+          fontSize: 12.5,
+          color: 'var(--ui-text-muted)',
+        }}
+      >
+        <div>
+          <strong>Detected System Locale:</strong> {systemLocale}
+        </div>
+        <div style={{ marginTop: 4 }}>
+          <strong>Active English Dictionary:</strong>{' '}
+          <span style={{ color: 'var(--ui-primary)', fontWeight: 600 }}>{resolvedLocale}</span>
+        </div>
+        <div style={{ marginTop: 6, fontSize: 11.5 }}>
+          Right-click misspelled words in the editor to view spelling suggestions or add words to your dictionary. Code blocks and LaTeX math remain excluded from spellcheck.
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <button type="button" className="ui-btn ui-btn-solid" onClick={onClose}>
+          <Check size={15} />
+          <span>Done</span>
+        </button>
+      </div>
+    </div>
+  </ModalShell>
+);
 
 const ColorField: React.FC<{ label: string; value: string; onChange: (v: string) => void }> = ({
   label,

@@ -44,6 +44,7 @@ All projects save automatically to local storage, and documents export directly 
 - **Page breaks and overflow pagination** — Insert `<!-- pagebreak -->`, `\pagebreak`, or `<pagebreak />` to start a new physical page. Long sections flow onto subsequent pages based on page dimensions and margins.
 - **Dynamic page expressions** — Insert `{{page}}`, `{{totalPages}}`, `{{getPageNumber()}}`, `{{getTotalPages()}}`, conditionals (`{{page === 1 ? "Cover" : "Page " + page}}`), `{{title}}`, `{{wordCount}}`, and `{{date}}` anywhere in a page, header, or footer.
 - **Stock images, SVG, and clipart** — Insert local PNG, JPG, or SVG files, search online stock photography, or insert color-customizable vector illustrations and clipart badges.
+- **English spell checking** — Uses the system locale (with automatic regional detection for `en-US`, `en-GB`, `en-AU`, `en-CA`, and `en-IN`) across both WYSIWYG and Markdown editors, with right-click spelling suggestions and custom dictionary support in the desktop app.
 
 ## Installation
 

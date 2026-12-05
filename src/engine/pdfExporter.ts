@@ -11,6 +11,18 @@ declare global {
       appName: string;
       print: () => Promise<{ ok: boolean; reason?: string }>;
       saveNativePdf: (title: string) => Promise<{ canceled: boolean; filePath?: string }>;
+      getSystemFonts?: () => Promise<string[]>;
+      getSpellcheckInfo?: () => Promise<{
+        enabled: boolean;
+        activeLocales: string[];
+        systemLocale: string;
+        resolvedLocale: string;
+        availableEnglishLocales: string[];
+      }>;
+      setSpellcheckConfig?: (opts: { enabled: boolean; locale: string }) => Promise<{
+        enabled: boolean;
+        activeLocale: string;
+      }>;
     };
   }
 }

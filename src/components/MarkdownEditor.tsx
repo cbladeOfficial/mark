@@ -11,10 +11,12 @@ export interface MarkdownHandle {
 interface MarkdownEditorProps {
   value: string;
   onChange: (next: string) => void;
+  spellcheckEnabled?: boolean;
+  spellcheckLocale?: string;
 }
 
 export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorProps>(
-  ({ value, onChange }, ref) => {
+  ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US' }, ref) => {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const gutterRef = useRef<HTMLDivElement | null>(null);
     const [showFind, setShowFind] = useState(false);
@@ -328,7 +330,8 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             onChange={(e) => onChange(e.target.value)}
             onScroll={handleScroll}
             onKeyDown={handleKeyDown}
-            spellCheck={false}
+            spellCheck={spellcheckEnabled}
+            lang={spellcheckLocale}
             aria-label="Markdown, HTML, and LaTeX Source Editor"
             placeholder="Paste or type Markdown, HTML (<div align=center>, <font family='arial' size='18pt' style='bold'>), CSS styles, LaTeX ($...$, $$...$$), <!-- pagebreak -->, or {{page}}..."
             style={{

@@ -24,7 +24,7 @@ markedInstance.use({
         highlighted = escapeHtml(text);
       }
       const langClass = language ? ` class="language-${escapeHtml(language)}"` : '';
-      return `<pre><code${langClass}>${highlighted}</code></pre>\n`;
+      return `<pre spellcheck="false"><code${langClass} spellcheck="false">${highlighted}</code></pre>\n`;
     },
   },
 });
@@ -90,7 +90,7 @@ export function renderSectionToHtml(rawSection: string): string {
 
   // 2. Protect inline code `...`
   working = working.replace(/`([^`\n]+)`/g, (_full, codeText: string) => {
-    return stash(`<code>${escapeHtml(codeText)}</code>`);
+    return stash(`<code spellcheck="false">${escapeHtml(codeText)}</code>`);
   });
 
   // 3. Protect & render Display LaTeX: $$...$$, \[...\], \begin{equation|align|gather|matrix...}
@@ -246,6 +246,7 @@ export function renderSectionToHtml(rawSection: string): string {
       'stop-color',
       'stop-opacity',
       'xmlns',
+      'spellcheck',
       'contenteditable',
       'data-latex',
       'data-expr',

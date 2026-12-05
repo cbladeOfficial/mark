@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, session, Menu, MenuItem } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { exec } = require('child_process');
@@ -6,6 +6,32 @@ const { exec } = require('child_process');
 const devArg = process.argv.find((a) => a.startsWith('--dev-url='));
 const devUrl = devArg ? devArg.slice('--dev-url='.length) : process.env.VITE_DEV_SERVER_URL;
 const isDev = !app.isPackaged && Boolean(devUrl);
+
+function resolveEnglishDictionary(requestedLocale) {
+  const available = session.defaultSession.availableSpellCheckerLanguages || [];
+  const rawSys = (requestedLocale || app.getLocale() || 'en-US').replace('_', '-');
+  const lowerSys = rawSys.toLowerCase();
+
+  // Exact match in available dictionaries
+  const exact = available.find((l) => l.toLowerCase() === lowerSys);
+  if (exact && exact.toLowerCase().startsWith('en')) return exact;
+
+  // Regional English mapping
+  if (lowerSys.startsWith('en-gb') || lowerSys.startsWith('en-nz') || lowerSys.startsWith('en-ie') || lowerSys.startsWith('en-za')) {
+    return available.find((l) => l.toLowerCase() === 'en-gb') || available.find((l) => l.toLowerCase().startsWith('en')) || 'en-US';
+  }
+  if (lowerSys.startsWith('en-au')) {
+    return available.find((l) => l.toLowerCase() === 'en-au') || available.find((l) => l.toLowerCase() === 'en-gb') || 'en-US';
+  }
+  if (lowerSys.startsWith('en-ca')) {
+    return available.find((l) => l.toLowerCase() === 'en-ca') || available.find((l) => l.toLowerCase() === 'en-us') || 'en-US';
+  }
+  if (lowerSys.startsWith('en-in')) {
+    return available.find((l) => l.toLowerCase() === 'en-in') || available.find((l) => l.toLowerCase() === 'en-gb') || 'en-US';
+  }
+
+  return available.find((l) => l.toLowerCase() === 'en-us') || available.find((l) => l.toLowerCase().startsWith('en')) || 'en-US';
+}
 
 function createMainWindow() {
   const win = new BrowserWindow({
@@ -22,7 +48,49 @@ function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      spellcheck: true,
     },
+  });
+
+  // Native spellcheck suggestions & edit context menu
+  win.webContents.on('context-menu', (_event, params) => {
+    const menu = new Menu();
+    if (params.misspelledWord) {
+      if (params.dictionarySuggestions.length > 0) {
+        for (const suggestion of params.dictionarySuggestions.slice(0, 6)) {
+          menu.append(
+            new MenuItem({
+              label: suggestion,
+              click: () => win.webContents.replaceMisspelling(suggestion),
+            })
+          );
+        }
+      } else {
+        menu.append(new MenuItem({ label: 'No spelling suggestions', enabled: false }));
+      }
+      menu.append(new MenuItem({ type: 'separator' }));
+      menu.append(
+        new MenuItem({
+          label: `Add "${params.misspelledWord}" to Dictionary`,
+          click: () => win.webContents.session.addWordToSpellCheckerDictionary(params.misspelledWord),
+        })
+      );
+      menu.append(new MenuItem({ type: 'separator' }));
+    }
+
+    if (params.isEditable) {
+      menu.append(new MenuItem({ role: 'cut', enabled: params.editFlags.canCut }));
+      menu.append(new MenuItem({ role: 'copy', enabled: params.editFlags.canCopy }));
+      menu.append(new MenuItem({ role: 'paste', enabled: params.editFlags.canPaste }));
+      menu.append(new MenuItem({ type: 'separator' }));
+      menu.append(new MenuItem({ role: 'selectAll', enabled: params.editFlags.canSelectAll }));
+    } else if (params.selectionText) {
+      menu.append(new MenuItem({ role: 'copy' }));
+    }
+
+    if (menu.items.length > 0) {
+      menu.popup({ window: win });
+    }
   });
 
   if (isDev) {
@@ -128,8 +196,35 @@ ipcMain.handle('mark:list-system-fonts', async () => {
   return Array.from(families).sort((a, b) => a.localeCompare(b));
 });
 
+ipcMain.handle('mark:get-spellcheck-info', () => {
+  const systemLocale = app.getLocale() || 'en-US';
+  const active = session.defaultSession.getSpellCheckerLanguages();
+  return {
+    enabled: session.defaultSession.isSpellCheckerEnabled(),
+    activeLocales: active,
+    systemLocale,
+    resolvedLocale: resolveEnglishDictionary(systemLocale),
+    availableEnglishLocales: (session.defaultSession.availableSpellCheckerLanguages || []).filter((l) =>
+      l.toLowerCase().startsWith('en')
+    ),
+  };
+});
+
+ipcMain.handle('mark:set-spellcheck-config', (_event, opts) => {
+  const enabled = typeof opts?.enabled === 'boolean' ? opts.enabled : true;
+  const dict = resolveEnglishDictionary(opts?.locale);
+  session.defaultSession.setSpellCheckerEnabled(enabled);
+  if (dict) {
+    session.defaultSession.setSpellCheckerLanguages([dict]);
+  }
+  return { enabled, activeLocale: dict };
+});
+
 app.whenReady().then(() => {
   app.setAppUserModelId('com.bladeworks.mark');
+  const defaultDict = resolveEnglishDictionary(app.getLocale());
+  session.defaultSession.setSpellCheckerEnabled(true);
+  session.defaultSession.setSpellCheckerLanguages([defaultDict]);
   createMainWindow();
 
   app.on('activate', () => {

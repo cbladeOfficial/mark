@@ -1,10 +1,24 @@
-import type { MarkProject, UIThemeConfig, PageConfig, HeaderFooterConfig, ToolbarPreferences } from '../types/document';
+import type {
+  MarkProject,
+  UIThemeConfig,
+  PageConfig,
+  HeaderFooterConfig,
+  ToolbarPreferences,
+  SpellcheckPreferences,
+  SpellcheckLocaleMode,
+} from '../types/document';
 import { THEME_PRESETS } from '../styles/themes';
 
 const PROJECTS_KEY = 'mark_projects_v3';
 const ACTIVE_ID_KEY = 'mark_active_project_v3';
 const THEME_KEY = 'mark_ui_theme_v2';
 const TOOLBAR_PREFS_KEY = 'mark_toolbar_prefs_v1';
+const SPELLCHECK_PREFS_KEY = 'mark_spellcheck_prefs_v1';
+
+export const DEFAULT_SPELLCHECK_PREFS: SpellcheckPreferences = {
+  enabled: true,
+  localeMode: 'auto',
+};
 
 export const DEFAULT_TOOLBAR_PREFS: ToolbarPreferences = {
   qatItems: ['outline', 'undo', 'redo', 'print', 'pdf'],
@@ -251,6 +265,51 @@ export function saveToolbarPrefs(prefs: ToolbarPreferences): void {
   } catch {
     // ignore
   }
+}
+
+export function loadSpellcheckPrefs(): SpellcheckPreferences {
+  try {
+    const raw = localStorage.getItem(SPELLCHECK_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as SpellcheckPreferences;
+      if (typeof parsed.enabled === 'boolean' && parsed.localeMode) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_SPELLCHECK_PREFS;
+}
+
+export function saveSpellcheckPrefs(prefs: SpellcheckPreferences): void {
+  try {
+    localStorage.setItem(SPELLCHECK_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+export function getDetectedSystemLocale(): string {
+  if (typeof navigator !== 'undefined') {
+    return navigator.language || navigator.languages?.[0] || 'en-US';
+  }
+  return 'en-US';
+}
+
+export function resolveEnglishSpellcheckLocale(
+  mode: SpellcheckLocaleMode,
+  systemLocale = getDetectedSystemLocale()
+): Exclude<SpellcheckLocaleMode, 'auto'> {
+  if (mode !== 'auto') return mode;
+  const norm = systemLocale.replace('_', '-').toLowerCase();
+  if (norm.startsWith('en-gb') || norm.startsWith('en-nz') || norm.startsWith('en-ie') || norm.startsWith('en-za')) {
+    return 'en-GB';
+  }
+  if (norm.startsWith('en-au')) return 'en-AU';
+  if (norm.startsWith('en-ca')) return 'en-CA';
+  if (norm.startsWith('en-in')) return 'en-IN';
+  return 'en-US';
 }
 
 export function saveProjects(projects: MarkProject[]): void {

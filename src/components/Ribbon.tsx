@@ -52,6 +52,7 @@ import {
   Keyboard,
   Images,
   SlidersHorizontal,
+  SpellCheck,
 } from 'lucide-react';
 import { FontPickerDropdown } from './FontPickerDropdown';
 import type {
@@ -131,6 +132,8 @@ interface RibbonProps {
   onToggleOutline: () => void;
   showFormattingGuides: boolean;
   onToggleFormattingGuides: () => void;
+  spellcheckEnabled: boolean;
+  onOpenSpellcheck: () => void;
   zoom: number;
   onZoomChange: (z: number) => void;
   onPrint: () => void;
@@ -179,6 +182,8 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onToggleOutline,
   showFormattingGuides,
   onToggleFormattingGuides,
+  spellcheckEnabled,
+  onOpenSpellcheck,
   zoom,
   onZoomChange,
   onPrint,
@@ -964,6 +969,15 @@ export const Ribbon: React.FC<RibbonProps> = ({
                   >
                     <Pilcrow size={18} strokeWidth={1.75} />
                     <span>Guides</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`ribbon-tool-tall ${spellcheckEnabled ? 'active' : ''}`}
+                    onClick={onOpenSpellcheck}
+                    title="English Spell Checking & Locale"
+                  >
+                    <SpellCheck size={18} strokeWidth={1.75} />
+                    <span>Spellcheck</span>
                   </button>
                 </div>
                 <div className="ribbon-group-label">Show</div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Columns2, Code2, Eye, Minus, Plus } from 'lucide-react';
+import { FileText, Columns2, Code2, Eye, Minus, Plus, SpellCheck } from 'lucide-react';
 import type { ViewMode } from '../types/document';
 
 interface StatusBarProps {
@@ -8,6 +8,9 @@ interface StatusBarProps {
   words: number;
   characters: number;
   readingTimeMin: number;
+  spellcheckEnabled: boolean;
+  spellcheckLocale: string;
+  onOpenSpellcheck: () => void;
   viewMode: ViewMode;
   onViewModeChange: (mode: ViewMode) => void;
   zoom: number;
@@ -20,6 +23,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({
   words,
   characters,
   readingTimeMin,
+  spellcheckEnabled,
+  spellcheckLocale,
+  onOpenSpellcheck,
   viewMode,
   onViewModeChange,
   zoom,
@@ -27,13 +33,35 @@ export const StatusBar: React.FC<StatusBarProps> = ({
 }) => {
   return (
     <footer className="status-bar no-print">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <span style={{ fontWeight: 600, color: 'var(--ui-text)', fontVariantNumeric: 'tabular-nums' }}>
           Page {currentPage} of {totalPages}
         </span>
         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{words} words</span>
         <span style={{ fontVariantNumeric: 'tabular-nums' }}>{characters} chars</span>
         <span>~{readingTimeMin} min read</span>
+        <button
+          type="button"
+          onClick={onOpenSpellcheck}
+          title="English Spell Checking & Locale Settings"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 4,
+            background: 'transparent',
+            border: 'none',
+            padding: '2px 6px',
+            borderRadius: 'var(--radius-sm)',
+            color: spellcheckEnabled ? 'var(--ui-primary)' : 'var(--ui-text-muted)',
+            fontFamily: 'var(--font-ui)',
+            fontSize: 11.5,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          <SpellCheck size={13} strokeWidth={1.75} />
+          <span>{spellcheckEnabled ? `English (${spellcheckLocale})` : 'Spellcheck Off'}</span>
+        </button>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
