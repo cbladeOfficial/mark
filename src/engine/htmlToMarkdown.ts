@@ -102,6 +102,16 @@ function serializeNode(node: Node, ctx: SerCtx): string {
     return `{{${expr}}}`;
   }
 
+  // 4b. Custom <tab> spacer tag
+  if (el.classList.contains('mark-tab') || el.hasAttribute('data-tab') || tag === 'TAB') {
+    const count = el.getAttribute('data-tab-count') || el.getAttribute('count');
+    const width = el.getAttribute('data-tab-width') || el.getAttribute('width');
+    const attrs: string[] = [];
+    if (count && Number(count) > 1) attrs.push(`count="${count}"`);
+    if (width) attrs.push(`width="${width}"`);
+    return attrs.length > 0 ? `<tab ${attrs.join(' ')}>` : '<tab>';
+  }
+
   // 5. <font> tag or font-metadata element
   if (tag === 'FONT' || el.getAttribute('data-orig-tag') === 'font') {
     const attrs: string[] = [];

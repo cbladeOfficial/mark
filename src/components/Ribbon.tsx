@@ -56,6 +56,7 @@ import {
   Shapes,
   Wand2,
   BookOpen,
+  IndentIncrease,
 } from 'lucide-react';
 import { FontPickerDropdown } from './FontPickerDropdown';
 import type {
@@ -94,6 +95,7 @@ export interface RibbonCommand {
     | 'kbd'
     | 'hr'
     | 'pageBreak'
+    | 'tab'
     | 'link'
     | 'image'
     | 'insertHtml'
@@ -627,6 +629,15 @@ export const Ribbon: React.FC<RibbonProps> = ({
                   >
                     <Minus size={18} strokeWidth={1.75} />
                     <span>Divider</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-tool-tall"
+                    onClick={() => onCommand({ type: 'tab' })}
+                    title="Insert Tab Stop (<tab>, or press Tab key)"
+                  >
+                    <IndentIncrease size={18} strokeWidth={1.75} />
+                    <span>Tab Stop</span>
                   </button>
                 </div>
                 <div className="ribbon-group-label">Pages</div>

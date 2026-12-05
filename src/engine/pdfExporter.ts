@@ -184,6 +184,7 @@ export function downloadStandaloneHtml(project: MarkProject, pages: PaginatedPag
     .doc-content th { background: #f3f4f6; }
     .doc-content pre { background: #18181b; color: #f4f4f5; padding: 12px; border-radius: 6px; overflow-x: auto; }
     .doc-content blockquote { border-left: 3.5px solid #14532d; background: #f6f5f0; padding: 8px 14px; margin: 0.8em 0; }
+    .doc-content .mark-tab { display: inline-block; width: 2.5em; height: 1em; vertical-align: baseline; white-space: pre; }
     @media print {
       body { background: #fff; padding: 0; }
       .sheet { margin: 0; box-shadow: none; }

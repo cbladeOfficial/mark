@@ -42,6 +42,7 @@ import {
   AlignRight,
   ChevronDown,
   ChevronRight,
+  IndentIncrease,
 } from 'lucide-react';
 import type {
   PageConfig,
@@ -241,6 +242,9 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
         <DockBtn label="Break" onClick={() => runCmd({ type: 'pageBreak' })}>
           <SeparatorHorizontal size={16} />
         </DockBtn>
+        <DockBtn label="Tab" onClick={() => runCmd({ type: 'tab' })}>
+          <IndentIncrease size={16} />
+        </DockBtn>
         <DockBtn label="Shapes" onClick={onOpenShapes}>
           <Shapes size={16} />
         </DockBtn>
@@ -371,6 +375,7 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
               >
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                   <MenuAction icon={<SeparatorHorizontal size={14} />} label="Page Break" onClick={() => runCmd({ type: 'pageBreak' }, true)} />
+                  <MenuAction icon={<IndentIncrease size={14} />} label="Tab Stop (<tab>)" onClick={() => runCmd({ type: 'tab' }, true)} />
                   <MenuAction icon={<Shapes size={14} />} label="Shapes & Diagrams" onClick={() => { setDrawerOpen(false); onOpenShapes(); }} />
                   <MenuAction icon={<Wand2 size={14} />} label="AI Media / Diagram" onClick={() => { setDrawerOpen(false); onOpenAiMedia(); }} />
                   <MenuAction icon={<ImageIcon size={14} />} label="Insert Image" onClick={() => { setDrawerOpen(false); onOpenImage(); }} />

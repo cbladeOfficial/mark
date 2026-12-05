@@ -40,7 +40,7 @@ All projects save automatically to local storage, and documents export directly 
 ## Supported markup and layout
 
 - **GitHub Flavored Markdown** — Headings, nested lists, task checkboxes, single-Enter line breaks (`breaks: true`), tables, blockquotes, horizontal rules, inline code, `==highlight==`, and fenced code blocks with syntax highlighting.
-- **HTML tags and inline CSS attributes** — Supports `<div align="center">`, `<p align="center">`, `<kbd>`, `<figure>`, `<figcaption>`, inline `<svg>`, and `<font family="arial" size="18pt" style="bold underline" color="#...">`, alongside `bgcolor`, `border-color`, `border-radius`, `padding`, and standard `style="..."` CSS.
+- **HTML tags and inline CSS attributes** — Supports `<tab>` (`<tab/>`, `<tab count="2">`, `<tab width="48px">`), `<div align="center">`, `<p align="center">`, `<kbd>`, `<figure>`, `<figcaption>`, inline `<svg>`, and `<font family="arial" size="18pt" style="bold underline" color="#...">`, alongside `bgcolor`, `border-color`, `border-radius`, `padding`, and standard `style="..."` CSS.
 - **LaTeX math (KaTeX)** — Inline `$...$` and `\(...\)`, display `$$...$$` and `\[...\]`, and environments such as `equation`, `align`, `gather`, and `bmatrix`.
 - **Page breaks and overflow pagination** — Press `Ctrl+Enter` or insert `<!-- pagebreak -->`, `\pagebreak`, `\newpage`, or `<pagebreak />` to start a new physical page. Long sections flow onto subsequent pages based on page dimensions and margins.
 - **Customizable Headers & Footers** — Edit or disable `Mark Document`, configure Left/Center/Right tokens (`{{page}}`, `{{totalPages}}`, `{{title}}`, `{{date}}`), and save preferences as the default for all new documents.
@@ -99,6 +99,7 @@ npm run desktop:dist
 
 | Shortcut | Action |
 | :--- | :--- |
+| `Tab` / `Shift+Tab` | Insert / remove `<tab>` stop in WYSIWYG or Markdown prose |
 | `Ctrl++` / `Ctrl+=` | Zoom in (+10%) |
 | `Ctrl+-` | Zoom out (-10%) |
 | `Ctrl+0` | Reset zoom to 100% |

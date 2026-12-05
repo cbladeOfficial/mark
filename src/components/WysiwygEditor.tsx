@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import katex from 'katex';
-import { renderDocumentToWysiwygHtml, normalizeHtmlAttributes } from '../engine/markdownEngine';
+import { renderDocumentToWysiwygHtml, normalizeHtmlAttributes, buildTabHtml } from '../engine/markdownEngine';
 import { htmlToMarkdown } from '../engine/htmlToMarkdown';
 import { evaluatePageExpression, resolveTemplateString } from '../engine/expressionEvaluator';
 import { getPageDimensionsPx, MM_TO_PX } from '../styles/themes';
@@ -206,7 +206,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       // If user backspaced all visible text and no special nodes remain, clear empty formatting wrappers
       const hasVisibleText = Boolean((el.textContent || '').replace(/\u200B/g, '').trim());
       const hasRichBlocks = Boolean(
-        el.querySelector('img, svg, table, hr, .mark-latex-inline, .mark-latex-block, .mark-field-chip, .mark-page-break')
+        el.querySelector('img, svg, table, hr, .mark-tab, .mark-latex-inline, .mark-latex-block, .mark-field-chip, .mark-page-break')
       );
       if (!hasVisibleText && !hasRichBlocks && !el.querySelector('font[data-explicit-empty="true"]')) {
         if (el.innerHTML !== '' && el.innerHTML !== '<p><br></p>') {
@@ -519,6 +519,9 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
             insertHtmlAtCursor(`<kbd>${sel}</kbd>&nbsp;`);
             return;
           }
+          case 'tab':
+            insertHtmlAtCursor(buildTabHtml());
+            return;
           case 'codeBlock':
             insertHtmlAtCursor('<pre><code class="language-typescript">// Write code here\n</code></pre><p><br/></p>');
             return;
@@ -724,23 +727,107 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       selectMediaElement(null);
     };
 
+    const removePrecedingTabNode = (): boolean => {
+      const sel = window.getSelection();
+      if (!sel || !sel.isCollapsed || sel.rangeCount === 0 || !editorRef.current) return false;
+      const range = sel.getRangeAt(0);
+      const container = range.startContainer;
+      const offset = range.startOffset;
+
+      let candidate: Node | null = null;
+      if (container.nodeType === Node.TEXT_NODE) {
+        if (offset === 0) {
+          candidate = container.previousSibling;
+        } else {
+          // Ignore zero-width chars if any
+          const beforeText = (container.textContent || '').slice(0, offset).replace(/\u200B/g, '');
+          if (beforeText.length === 0) {
+            candidate = container.previousSibling;
+          }
+        }
+      } else if (container.nodeType === Node.ELEMENT_NODE && offset > 0) {
+        candidate = container.childNodes[offset - 1] || null;
+      }
+
+      if (
+        candidate &&
+        candidate.nodeType === Node.ELEMENT_NODE &&
+        (candidate as HTMLElement).classList.contains('mark-tab')
+      ) {
+        const parent = candidate.parentNode;
+        if (!parent) return false;
+        const idx = Array.prototype.indexOf.call(parent.childNodes, candidate);
+        candidate.parentNode?.removeChild(candidate);
+        const nextRange = document.createRange();
+        nextRange.setStart(parent, Math.max(0, Math.min(idx, parent.childNodes.length)));
+        nextRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+        savedRangeRef.current = nextRange.cloneRange();
+        emitMarkdownNow();
+        return true;
+      }
+      return false;
+    };
+
     const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      const mediaEl = selectedMediaElRef.current;
-      if (!mediaEl || !editorRef.current?.contains(mediaEl)) return;
-      if (e.key === 'Escape') {
-        selectMediaElement(null);
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (selectedMediaElRef.current) {
+          selectMediaElement(null);
+        }
+        const sel = window.getSelection();
+        const anchorNode = sel?.anchorNode;
+        const anchorEl =
+          anchorNode?.nodeType === Node.ELEMENT_NODE
+            ? (anchorNode as HTMLElement)
+            : anchorNode?.parentElement;
+
+        if (anchorEl?.closest('pre')) {
+          if (!e.shiftKey) {
+            document.execCommand('insertText', false, '  ');
+            emitMarkdownNow();
+          }
+          return;
+        }
+
+        if (e.shiftKey) {
+          if (!removePrecedingTabNode() && anchorEl?.closest('li')) {
+            document.execCommand('outdent');
+            emitMarkdownNow();
+          }
+          return;
+        }
+
+        saveSelection();
+        insertHtmlAtCursor(buildTabHtml());
         return;
       }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !(e.target as HTMLElement)?.closest('figcaption')) {
-        e.preventDefault();
-        const figure = mediaEl.closest('figure');
-        if (figure && editorRef.current.contains(figure)) {
-          figure.remove();
-        } else {
-          mediaEl.remove();
+
+      const mediaEl = selectedMediaElRef.current;
+      if (mediaEl && editorRef.current?.contains(mediaEl)) {
+        if (e.key === 'Escape') {
+          selectMediaElement(null);
+          return;
         }
-        selectMediaElement(null);
-        emitMarkdownNow();
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !(e.target as HTMLElement)?.closest('figcaption')) {
+          e.preventDefault();
+          const figure = mediaEl.closest('figure');
+          if (figure && editorRef.current.contains(figure)) {
+            figure.remove();
+          } else {
+            mediaEl.remove();
+          }
+          selectMediaElement(null);
+          emitMarkdownNow();
+          return;
+        }
+      }
+
+      if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (removePrecedingTabNode()) {
+          e.preventDefault();
+        }
       }
     };
 

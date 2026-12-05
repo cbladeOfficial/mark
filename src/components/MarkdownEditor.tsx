@@ -119,6 +119,9 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
           case 'kbd':
             wrapSelection('<kbd>', '</kbd>', 'Ctrl+S');
             break;
+          case 'tab':
+            insertAtCursor('<tab>');
+            break;
           case 'codeBlock':
             insertAtCursor('\n```typescript\n// code\n```\n');
             break;
@@ -202,7 +205,53 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
       }
       if (e.key === 'Tab') {
         e.preventDefault();
-        insertAtCursor('  ');
+        const ta = textareaRef.current;
+        if (!ta) {
+          if (!e.shiftKey) insertAtCursor('<tab>');
+          return;
+        }
+        const before = value.slice(0, ta.selectionStart);
+        const lineStart = before.lastIndexOf('\n') + 1;
+        const linePrefix = before.slice(lineStart);
+        const inFence = ((before.match(/^(?:```|~~~)/gm) || []).length % 2) === 1;
+
+        if (e.shiftKey) {
+          if (before.endsWith('<tab/>')) {
+            const start = ta.selectionStart - 6;
+            onChange(value.slice(0, start) + value.slice(ta.selectionStart));
+            requestAnimationFrame(() => {
+              ta.focus();
+              ta.setSelectionRange(start, start);
+            });
+            return;
+          }
+          if (before.endsWith('<tab>')) {
+            const start = ta.selectionStart - 5;
+            onChange(value.slice(0, start) + value.slice(ta.selectionStart));
+            requestAnimationFrame(() => {
+              ta.focus();
+              ta.setSelectionRange(start, start);
+            });
+            return;
+          }
+          if (linePrefix.startsWith('  ')) {
+            const next = value.slice(0, lineStart) + value.slice(lineStart + 2);
+            const pos = Math.max(lineStart, ta.selectionStart - 2);
+            onChange(next);
+            requestAnimationFrame(() => {
+              ta.focus();
+              ta.setSelectionRange(pos, pos);
+            });
+          }
+          return;
+        }
+
+        // Preserve Markdown indentation inside code fences and list item prefixes; insert <tab> everywhere else
+        if (inFence || /^\s*(?:[-*+]|\d+\.)\s/.test(linePrefix)) {
+          insertAtCursor('  ');
+        } else {
+          insertAtCursor('<tab>');
+        }
       }
     };
 
@@ -378,6 +427,7 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
 
     const quickSnippets = [
       { label: 'Page Break (Ctrl+Enter)', code: '\n<!-- pagebreak -->\n\n' },
+      { label: '<tab>', code: '<tab>' },
       { label: '<div align="center">', code: '\n<div align="center">\n  Centered content\n</div>\n' },
       { label: '<font>', code: '<font family="Arial" size="18pt" style="bold">Styled Heading</font>' },
       { label: 'CSS Box', code: '\n<div bgcolor="#F5F2EB" border-color="#14532D" border-radius="10px" padding="14px">\n  Callout text\n</div>\n' },

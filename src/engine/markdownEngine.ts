@@ -70,6 +70,23 @@ export function splitAtPageBreaks(raw: string): string[] {
 }
 
 /**
+ * Builds the HTML representation of a <tab> inline spacer stop.
+ */
+export function buildTabHtml(count = 1, widthAttr = ''): string {
+  const safeCount = Math.max(1, Math.min(12, Math.floor(Number(count) || 1)));
+  const cleanWidth = widthAttr.trim();
+  const cssWidth = cleanWidth
+    ? /^\d+(\.\d+)?$/.test(cleanWidth)
+      ? `${cleanWidth}px`
+      : cleanWidth
+    : `${safeCount * 2.5}em`;
+  const attrs = ['data-tab="true"'];
+  if (safeCount > 1) attrs.push(`data-tab-count="${safeCount}"`);
+  if (cleanWidth) attrs.push(`data-tab-width="${escapeHtml(cleanWidth)}"`);
+  return `<span class="mark-tab" ${attrs.join(' ')} style="width: ${escapeHtml(cssWidth)};" contenteditable="false">&nbsp;</span>`;
+}
+
+/**
  * Renders a single section (between manual page breaks) from Markdown+HTML+LaTeX into sanitized HTML
  * with normalized <font>, align, bgcolor, border-radius, KaTeX math, and JS field chips.
  */
@@ -145,6 +162,19 @@ export function renderSectionToHtml(rawSection: string): string {
       `<span class="mark-field-chip" data-expr="${escapeHtml(trimmed)}" contenteditable="false">{{${escapeHtml(trimmed)}}}</span>`
     );
   });
+
+  // 5b. Protect & convert custom <tab> tags (<tab>, <tab/>, <tab count="2">, <tab width="48px">)
+  working = working.replace(
+    /<tab(?:\s+([^>]*?))?\s*\/?>(?:\s*<\/tab>)?/gi,
+    (_full, rawAttrs: string | undefined) => {
+      const attrsStr = (rawAttrs || '').trim();
+      const countMatch = attrsStr.match(/(?:count|n|times)\s*=\s*["']?(\d+)["']?/i);
+      const widthMatch = attrsStr.match(/(?:width|size)\s*=\s*["']?([a-zA-Z0-9.%]+)["']?/i);
+      const count = countMatch ? parseInt(countMatch[1], 10) || 1 : 1;
+      const widthRaw = widthMatch ? widthMatch[1] : '';
+      return stash(buildTabHtml(count, widthRaw));
+    }
+  );
 
   // 6. Extended inline Markdown: ==highlight==
   working = working.replace(/==([^=\n]+)==/g, '<mark>$1</mark>');
@@ -259,6 +289,9 @@ export function renderSectionToHtml(rawSection: string): string {
       'data-border-color',
       'data-border-radius',
       'data-align',
+      'data-tab',
+      'data-tab-count',
+      'data-tab-width',
     ],
   });
 
@@ -291,6 +324,7 @@ function parseMarkdownInsideHtmlBlocks(html: string): string {
         child.classList.contains('mark-latex-block') ||
         child.classList.contains('mark-latex-inline') ||
         child.classList.contains('mark-field-chip') ||
+        child.classList.contains('mark-tab') ||
         child.tagName === 'PRE' ||
         child.tagName === 'CODE' ||
         child.tagName.toUpperCase() === 'SVG'
@@ -342,6 +376,28 @@ export function normalizeHtmlAttributes(html: string): string {
 
     // Skip KaTeX internals
     if (htmlEl.closest('.katex')) return;
+
+    // 0. Normalize literal <tab> element if inserted via raw HTML
+    if (tag === 'TAB') {
+      const count = parseInt(htmlEl.getAttribute('count') || htmlEl.getAttribute('n') || '1', 10) || 1;
+      const width = htmlEl.getAttribute('width') || htmlEl.getAttribute('size') || '';
+      const span = doc.createElement('span');
+      const cssWidth = width
+        ? /^\d+(\.\d+)?$/.test(width.trim())
+          ? `${width.trim()}px`
+          : width.trim()
+        : `${Math.max(1, Math.min(12, count)) * 2.5}em`;
+      span.className = 'mark-tab';
+      span.setAttribute('data-tab', 'true');
+      if (count > 1) span.setAttribute('data-tab-count', String(count));
+      if (width) span.setAttribute('data-tab-width', width);
+      span.style.width = cssWidth;
+      span.setAttribute('contenteditable', 'false');
+      span.innerHTML = '&nbsp;';
+      const trailing = Array.from(htmlEl.childNodes);
+      htmlEl.replaceWith(span, ...trailing);
+      return;
+    }
 
     // 1. Handle <font> special attributes (read raw style BEFORE mutating htmlEl.style!)
     if (tag === 'FONT') {

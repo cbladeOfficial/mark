@@ -464,6 +464,11 @@
                 <td>Wraps selection cleanly in both modes</td>
               </tr>
               <tr>
+                <td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td>
+                <td>Insert / Remove Tab Stop (<code>&lt;tab&gt;</code>)</td>
+                <td>Inserts an inline tab stop in WYSIWYG &amp; Markdown prose; removes preceding tab on Shift+Tab</td>
+              </tr>
+              <tr>
                 <td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd> / <kbd>K</kbd></td>
                 <td>Strikethrough / Keyboard Tag (<code>&lt;kbd&gt;</code>)</td>
                 <td>Formats inline keystroke hints cleanly</td>
@@ -520,6 +525,7 @@
   Press &lt;kbd&gt;Ctrl&lt;/kbd&gt; + &lt;kbd&gt;Enter&lt;/kbd&gt; to start a new page.
 &lt;/div&gt;</code></pre>
           <ul>
+            <li><strong><code>&lt;tab&gt;</code> tag</strong>: Inserts a crisp inline tab stop (<code>&lt;tab&gt;</code>, <code>&lt;tab/&gt;</code>, <code>&lt;tab count="2"&gt;</code>, or <code>&lt;tab width="48px"&gt;</code>). Pressing <kbd>Tab</kbd> inside either the document page or Markdown editor automatically inserts a <code>&lt;tab&gt;</code>; pressing <kbd>Shift</kbd>+<kbd>Tab</kbd> or <kbd>Backspace</kbd> removes it cleanly.</li>
             <li><strong><code>&lt;font&gt;</code> tag</strong>: Supports <code>family</code>, <code>size</code> (<code>pt</code>/<code>px</code>), <code>color</code>, <code>bgcolor</code>, and space-separated <code>style="bold italic underline strike"</code>.</li>
             <li><strong>System Fonts Dropdown</strong>: Desktop builds enumerate all installed OS fonts and preview each font face inside the Font dropdown itself. When a document has no text, the dropdown stays clean showing <code>Font</code>.</li>
           </ul>

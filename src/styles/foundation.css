@@ -817,6 +817,19 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
   border-radius: 3px;
 }
 
+.doc-content .mark-tab {
+  display: inline-block;
+  width: 2.5em;
+  height: 1em;
+  vertical-align: baseline;
+  white-space: pre;
+}
+
+.is-wysiwyg .mark-tab:hover {
+  background: rgba(20, 83, 45, 0.09);
+  border-radius: 3px;
+}
+
 /* Interactive Chips inside WYSIWYG & Viewer */
 .mark-latex-inline {
   display: inline-block;
