@@ -1,5 +1,5 @@
 import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ClipboardPaste, Search, Replace, X } from 'lucide-react';
+import { ClipboardPaste, Search, Replace, X, Plus } from 'lucide-react';
 import type { RibbonCommand } from './Ribbon';
 import { EditorContextMenu, type ContextMenuAction } from './EditorContextMenu';
 
@@ -53,12 +53,17 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
       if (!ta) return;
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
+      const prevScrollTop = ta.scrollTop;
+      const prevScrollLeft = ta.scrollLeft;
       const selected = value.slice(start, end) || placeholder;
       const next = value.slice(0, start) + before + selected + after + value.slice(end);
       onChange(next);
       requestAnimationFrame(() => {
-        ta.focus();
+        ta.focus({ preventScroll: true });
         ta.setSelectionRange(start + before.length, start + before.length + selected.length);
+        ta.scrollTop = prevScrollTop;
+        ta.scrollLeft = prevScrollLeft;
+        if (gutterRef.current) gutterRef.current.scrollTop = prevScrollTop;
       });
     };
 
@@ -70,12 +75,17 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
       }
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
+      const prevScrollTop = ta.scrollTop;
+      const prevScrollLeft = ta.scrollLeft;
       const next = value.slice(0, start) + snippet + value.slice(end);
       onChange(next);
       requestAnimationFrame(() => {
-        ta.focus();
+        ta.focus({ preventScroll: true });
         const pos = start + snippet.length;
         ta.setSelectionRange(pos, pos);
+        ta.scrollTop = prevScrollTop;
+        ta.scrollLeft = prevScrollLeft;
+        if (gutterRef.current) gutterRef.current.scrollTop = prevScrollTop;
       });
     };
 
@@ -221,11 +231,16 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
       if (!ta) return;
       const start = ta.selectionStart;
       const end = ta.selectionEnd;
+      const prevScrollTop = ta.scrollTop;
+      const prevScrollLeft = ta.scrollLeft;
       const next = value.slice(0, start) + replacement + value.slice(end);
       onChange(next);
       requestAnimationFrame(() => {
-        ta.focus();
+        ta.focus({ preventScroll: true });
         ta.setSelectionRange(start, start + replacement.length);
+        ta.scrollTop = prevScrollTop;
+        ta.scrollLeft = prevScrollLeft;
+        if (gutterRef.current) gutterRef.current.scrollTop = prevScrollTop;
       });
     };
 
@@ -358,12 +373,12 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
     };
 
     const quickSnippets = [
-      { label: '+ Page Break (Ctrl+Enter)', code: '\n<!-- pagebreak -->\n\n' },
-      { label: '+ <div align="center">', code: '\n<div align="center">\n  Centered content\n</div>\n' },
-      { label: '+ <font>', code: '<font family="Arial" size="18pt" style="bold">Styled Heading</font>' },
-      { label: '+ CSS Box', code: '\n<div bgcolor="#F5F2EB" border-color="#14532D" border-radius="10px" padding="14px">\n  Callout text\n</div>\n' },
-      { label: '+ $$LaTeX$$', code: '\n$$\n\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)\n$$\n' },
-      { label: '+ Page X/Y', code: 'Page {{page}} of {{totalPages}}' },
+      { label: 'Page Break (Ctrl+Enter)', code: '\n<!-- pagebreak -->\n\n' },
+      { label: '<div align="center">', code: '\n<div align="center">\n  Centered content\n</div>\n' },
+      { label: '<font>', code: '<font family="Arial" size="18pt" style="bold">Styled Heading</font>' },
+      { label: 'CSS Box', code: '\n<div bgcolor="#F5F2EB" border-color="#14532D" border-radius="10px" padding="14px">\n  Callout text\n</div>\n' },
+      { label: '$$LaTeX$$', code: '\n$$\n\\int_{a}^{b} f(x)\\,dx = F(b) - F(a)\n$$\n' },
+      { label: 'Page X/Y', code: 'Page {{page}} of {{totalPages}}' },
     ];
 
     return (
@@ -402,13 +417,17 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
                 className="ui-btn"
                 style={{
                   fontSize: 11,
-                  padding: '3px 8px',
+                  lineHeight: 1,
+                  padding: '5px 8px',
+                  gap: 4,
                   border: '1px solid var(--ui-border)',
                   background: 'var(--ui-surface-elevated)',
                 }}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => insertAtCursor(s.code)}
               >
-                {s.label}
+                <Plus size={11} strokeWidth={2.25} aria-hidden="true" />
+                <span>{s.label}</span>
               </button>
             ))}
           </div>

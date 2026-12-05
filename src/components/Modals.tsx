@@ -1063,7 +1063,7 @@ export const DesignThemeModal: React.FC<{
   );
 };
 
-/* ---------------- 8. PDF & Print Studio Modal ---------------- */
+/* ---------------- 8. Print Preview & PDF Studio Modal ---------------- */
 export const PdfStudioModal: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -1071,6 +1071,7 @@ export const PdfStudioModal: React.FC<{
   pageConfig: PageConfig;
   header: HeaderFooterConfig;
   footer: HeaderFooterConfig;
+  onChangePageConfig: (patch: Partial<PageConfig>) => void;
   onDownloadPdf: () => Promise<void>;
   onPrint: () => void;
   onBackToEdit: () => void;
@@ -1082,20 +1083,33 @@ export const PdfStudioModal: React.FC<{
   pageConfig,
   header,
   footer,
+  onChangePageConfig,
   onDownloadPdf,
   onPrint,
   onBackToEdit,
   exportingProgress,
 }) => {
-  const [previewZoom, setPreviewZoom] = useState(0.72);
+  const [previewZoom, setPreviewZoom] = useState(0.75);
+  const [spreadMode, setSpreadMode] = useState<'single' | 'two-up'>('single');
+  const [currentPage, setCurrentPage] = useState(1);
+
   if (!open) return null;
+
+  const clampedPage = Math.min(currentPage, Math.max(1, pages.length));
+
+  const jumpToSheet = (pageNum: number) => {
+    const next = Math.max(1, Math.min(pages.length, pageNum));
+    setCurrentPage(next);
+    const el = document.getElementById(`studio-page-${next}`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div
-      className="no-print"
+      className="no-print mark-print-preview"
       role="dialog"
       aria-modal="true"
-      aria-label="PDF View, Print and Export Studio"
+      aria-label="Print Preview and PDF Export Studio"
       style={{
         position: 'fixed',
         inset: 0,
@@ -1104,7 +1118,15 @@ export const PdfStudioModal: React.FC<{
         display: 'flex',
         flexDirection: 'column',
       }}
+      onWheel={(e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const step = e.deltaY < 0 ? 0.05 : -0.05;
+          setPreviewZoom((z) => Math.max(0.4, Math.min(1.5, Number((z + step).toFixed(2)))));
+        }
+      }}
     >
+      {/* Top Studio Header Bar */}
       <div
         style={{
           display: 'flex',
@@ -1118,25 +1140,14 @@ export const PdfStudioModal: React.FC<{
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600 }}>
-            PDF &amp; Print Studio
+            Print Preview &amp; PDF Studio
           </span>
           <span style={{ fontSize: 12, opacity: 0.85 }}>
-            {pages.length} {pages.length === 1 ? 'Page' : 'Pages'} · {pageConfig.size} ({pageConfig.orientation})
+            {pages.length} {pages.length === 1 ? 'Sheet' : 'Sheets'} · {pageConfig.size} ({pageConfig.orientation})
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <select
-            className="ribbon-select"
-            value={String(previewZoom)}
-            onChange={(e) => setPreviewZoom(Number(e.target.value))}
-          >
-            <option value="0.55">55% Zoom</option>
-            <option value="0.72">72% Fit</option>
-            <option value="0.9">90%</option>
-            <option value="1">100%</option>
-          </select>
-
           <button
             type="button"
             className="qat-btn"
@@ -1146,12 +1157,12 @@ export const PdfStudioModal: React.FC<{
             }}
           >
             <Edit3 size={15} strokeWidth={1.75} />
-            <span>Edit Document</span>
+            <span>Back to Editor</span>
           </button>
 
           <button type="button" className="ui-btn ui-btn-accent" onClick={onPrint}>
             <Printer size={15} strokeWidth={1.75} />
-            <span>Print / Vector PDF</span>
+            <span>Print Document...</span>
           </button>
 
           <button
@@ -1164,19 +1175,186 @@ export const PdfStudioModal: React.FC<{
             <span>{exportingProgress ? exportingProgress : 'Download .pdf'}</span>
           </button>
 
-          <button type="button" className="qat-btn" onClick={onClose} aria-label="Close PDF Studio">
+          <button type="button" className="qat-btn" onClick={onClose} aria-label="Close Print Preview">
             <X size={17} />
           </button>
         </div>
       </div>
 
-      <PaginatedViewer
-        pages={pages}
-        pageConfig={pageConfig}
-        header={header}
-        footer={footer}
-        zoom={previewZoom}
-      />
+      {/* Main Preview Body: Left Print Settings + Right Multi-Page Sheets */}
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+        <aside
+          style={{
+            width: 265,
+            flexShrink: 0,
+            background: 'var(--ui-surface)',
+            borderRight: '1px solid var(--ui-border)',
+            padding: 16,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+            overflowY: 'auto',
+          }}
+        >
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)' }}>
+            Print Preview Controls
+          </div>
+
+          {/* Page Navigation */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+            <button
+              type="button"
+              className="ui-btn"
+              style={{ border: '1px solid var(--ui-border)', flex: 1 }}
+              disabled={clampedPage <= 1}
+              onClick={() => jumpToSheet(clampedPage - 1)}
+            >
+              Prev
+            </button>
+            <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+              {clampedPage} / {pages.length}
+            </span>
+            <button
+              type="button"
+              className="ui-btn"
+              style={{ border: '1px solid var(--ui-border)', flex: 1 }}
+              disabled={clampedPage >= pages.length}
+              onClick={() => jumpToSheet(clampedPage + 1)}
+            >
+              Next
+            </button>
+          </div>
+
+          {/* View Spread Toggle */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+            <button
+              type="button"
+              className={`ui-btn ${spreadMode === 'single' ? 'active' : ''}`}
+              style={{ border: '1px solid var(--ui-border)' }}
+              onClick={() => {
+                setSpreadMode('single');
+                setPreviewZoom(0.75);
+              }}
+            >
+              1 Page View
+            </button>
+            <button
+              type="button"
+              className={`ui-btn ${spreadMode === 'two-up' ? 'active' : ''}`}
+              style={{ border: '1px solid var(--ui-border)' }}
+              onClick={() => {
+                setSpreadMode('two-up');
+                setPreviewZoom(0.55);
+              }}
+            >
+              2-Up Spread
+            </button>
+          </div>
+
+          {/* Preview Zoom */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
+              <span>Preview Zoom</span>
+              <span>{Math.round(previewZoom * 100)}%</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+              {[0.5, 0.75, 0.9, 1].map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  className={`ui-btn ${Math.abs(previewZoom - z) < 0.02 ? 'ui-btn-solid' : ''}`}
+                  style={{ fontSize: 11, border: '1px solid var(--ui-border)', padding: '4px 2px' }}
+                  onClick={() => setPreviewZoom(z)}
+                >
+                  {Math.round(z * 100)}%
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ height: 1, background: 'var(--ui-border)' }} />
+
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)' }}>
+            Page Setup
+          </div>
+
+          <label style={fieldLabelStyle}>
+            <span>Paper Size</span>
+            <select
+              className="ribbon-select"
+              value={pageConfig.size}
+              onChange={(e) => onChangePageConfig({ size: e.target.value as PageConfig['size'] })}
+            >
+              <option value="A4">A4 (210 x 297 mm)</option>
+              <option value="Letter">US Letter (8.5 x 11 in)</option>
+              <option value="Legal">US Legal (8.5 x 14 in)</option>
+              <option value="A5">A5 (148 x 210 mm)</option>
+            </select>
+          </label>
+
+          <label style={fieldLabelStyle}>
+            <span>Orientation</span>
+            <select
+              className="ribbon-select"
+              value={pageConfig.orientation}
+              onChange={(e) => onChangePageConfig({ orientation: e.target.value as 'portrait' | 'landscape' })}
+            >
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </label>
+
+          <label style={fieldLabelStyle}>
+            <span>Margins</span>
+            <select
+              className="ribbon-select"
+              value={pageConfig.marginPreset}
+              onChange={(e) => {
+                const preset = e.target.value as PageConfig['marginPreset'];
+                const map = {
+                  normal: { top: 22, right: 22, bottom: 22, left: 22 },
+                  narrow: { top: 12, right: 12, bottom: 12, left: 12 },
+                  wide: { top: 25, right: 32, bottom: 25, left: 32 },
+                };
+                if (preset === 'normal' || preset === 'narrow' || preset === 'wide') {
+                  onChangePageConfig({ marginPreset: preset, margins: map[preset] });
+                }
+              }}
+            >
+              <option value="normal">Normal (22 mm)</option>
+              <option value="narrow">Narrow (12 mm)</option>
+              <option value="wide">Wide (25 / 32 mm)</option>
+            </select>
+          </label>
+
+          <div
+            style={{
+              marginTop: 'auto',
+              padding: 10,
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--ui-surface-elevated)',
+              border: '1px solid var(--ui-border)',
+              fontSize: 11.5,
+              color: 'var(--ui-text-muted)',
+              lineHeight: 1.45,
+            }}
+          >
+            Inspect exact page breaks, headers, footers, and layout here before clicking <strong>Print Document...</strong> on Windows 11. Use <kbd>Ctrl</kbd>+Scroll to zoom.
+          </div>
+        </aside>
+
+        <PaginatedViewer
+          pages={pages}
+          pageConfig={pageConfig}
+          header={header}
+          footer={footer}
+          zoom={previewZoom}
+          activePage={clampedPage}
+          onPageSelect={setCurrentPage}
+          spreadMode={spreadMode}
+          pageIdPrefix="studio-page-"
+        />
+      </div>
     </div>
   );
 };

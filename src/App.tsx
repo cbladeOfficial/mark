@@ -412,6 +412,11 @@ export function App() {
         dispatchRibbonCommand({ type: 'pageBreak' });
         return;
       }
+      if (e.altKey && lower === 'p') {
+        e.preventDefault();
+        setPdfStudioOpen(true);
+        return;
+      }
       if (e.altKey && lower === 'm') {
         e.preventDefault();
         latexTargetRef.current = null;
@@ -498,6 +503,20 @@ export function App() {
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [activeProject, dispatchRibbonCommand, handleRedo, handleUndo, projects, stepFontSize]);
+
+  // Ctrl + Mouse Wheel smooth zoom across the workspace
+  useEffect(() => {
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('.workspace-main')) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.05 : -0.05;
+      setZoom((z) => Math.max(0.5, Math.min(1.6, Number((z + step).toFixed(2)))));
+    };
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true });
+    return () => window.removeEventListener('wheel', onWheel, { capture: true });
+  }, []);
 
   const handleJumpToPage = (pageNum: number) => {
     setActivePage(pageNum);
@@ -1112,6 +1131,12 @@ export function App() {
         pageConfig={activeProject.pageConfig}
         header={activeProject.header}
         footer={activeProject.footer}
+        onChangePageConfig={(patch: Partial<PageConfig>) =>
+          updateActiveProject((p) => ({
+            ...p,
+            pageConfig: { ...p.pageConfig, ...patch },
+          }))
+        }
         onDownloadPdf={handleDownloadPdf}
         onPrint={() => printDocument(activeProject)}
         onBackToEdit={() => setViewMode('wysiwyg')}

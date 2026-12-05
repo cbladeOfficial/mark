@@ -1016,27 +1016,39 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-icon-btn"
                     onClick={() => onZoomChange(Math.max(0.5, Number((zoom - 0.1).toFixed(2))))}
-                    title="Zoom Out"
+                    title="Zoom Out (Ctrl+- or Ctrl+Wheel)"
                   >
                     <ZoomOut size={16} strokeWidth={1.75} />
                   </button>
-                  <span style={{ minWidth: 44, textAlign: 'center', fontWeight: 600, fontSize: 12 }}>
+                  <span
+                    title="Current Zoom Level"
+                    style={{
+                      minWidth: 46,
+                      textAlign: 'center',
+                      fontWeight: 600,
+                      fontSize: 12,
+                      fontVariantNumeric: 'tabular-nums',
+                      color: 'var(--ui-text-muted)',
+                    }}
+                  >
                     {Math.round(zoom * 100)}%
                   </span>
                   <button
                     type="button"
                     className="ribbon-icon-btn"
                     onClick={() => onZoomChange(Math.min(1.6, Number((zoom + 0.1).toFixed(2))))}
-                    title="Zoom In"
+                    title="Zoom In (Ctrl+= or Ctrl+Wheel)"
                   >
                     <ZoomIn size={16} strokeWidth={1.75} />
                   </button>
                   <button
                     type="button"
-                    className="ui-btn"
+                    className="ui-btn ui-btn-solid"
+                    style={{ fontSize: 11.5, padding: '4px 10px', fontWeight: 600 }}
                     onClick={() => onZoomChange(1)}
+                    title="Reset Document Zoom to 100% (Ctrl+0)"
                   >
-                    100%
+                    Reset 100%
                   </button>
                 </div>
                 <div className="ribbon-group-label">Zoom</div>
@@ -1047,7 +1059,17 @@ export const Ribbon: React.FC<RibbonProps> = ({
                   <button
                     type="button"
                     className="ribbon-tool-tall"
+                    onClick={onOpenPdfStudio}
+                    title="Open Full-Screen Print Preview & PDF Studio"
+                  >
+                    <Eye size={18} strokeWidth={1.75} />
+                    <span>Print Preview</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-tool-tall"
                     onClick={onPrint}
+                    title="Open OS Print Dialog (Ctrl+P)"
                   >
                     <Printer size={18} strokeWidth={1.75} />
                     <span>Print</span>
@@ -1056,6 +1078,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenPdfStudio}
+                    title="Export Multi-Page PDF"
                   >
                     <FileDown size={18} strokeWidth={1.75} />
                     <span>PDF Studio</span>

@@ -563,9 +563,9 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div style={exportCardStyle}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>PDF Studio &amp; Direct Download</div>
+                  <div style={{ fontWeight: 700, fontSize: 15 }}>Print Preview &amp; PDF Studio</div>
                   <p style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 4 }}>
-                    Preview every paginated sheet, edit if needed, or download a multi-page <code>.pdf</code> file directly.
+                    Inspect every paginated sheet side-by-side before printing on Windows 11, adjust page setup, or export a multi-page <code>.pdf</code>.
                   </p>
                 </div>
                 <button
@@ -577,7 +577,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                   }}
                 >
                   <FileDown size={15} strokeWidth={1.75} />
-                  <span>Open PDF Studio</span>
+                  <span>Open Print Preview</span>
                 </button>
               </div>
 

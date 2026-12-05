@@ -11,6 +11,8 @@ interface PaginatedViewerProps {
   activePage?: number;
   onPageSelect?: (pageNum: number) => void;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  spreadMode?: 'single' | 'two-up';
+  pageIdPrefix?: string;
 }
 
 export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
@@ -22,18 +24,31 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
   activePage,
   onPageSelect,
   containerRef,
+  spreadMode = 'single',
+  pageIdPrefix = 'preview-page-',
 }) => {
   const dims = getPageDimensionsPx(pageConfig, header.enabled, footer.enabled);
 
   return (
     <div className="desk-scroller" ref={containerRef}>
       <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 20,
-        }}
+        style={
+          spreadMode === 'two-up'
+            ? {
+                display: 'flex',
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                alignItems: 'flex-start',
+                gap: 24,
+              }
+            : {
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 20,
+              }
+        }
       >
         {pages.map((page) => {
           const scaledWidth = dims.widthPx * zoom;
@@ -42,7 +57,7 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
           return (
             <div
               key={page.pageNumber}
-              id={`preview-page-${page.pageNumber}`}
+              id={`${pageIdPrefix}${page.pageNumber}`}
               onClick={() => onPageSelect?.(page.pageNumber)}
               style={{
                 width: scaledWidth,

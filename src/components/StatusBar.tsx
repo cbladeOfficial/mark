@@ -119,7 +119,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
           <input
             type="range"
             min={0.5}
-            max={1.5}
+            max={1.6}
             step={0.05}
             value={zoom}
             onChange={(e) => onZoomChange(Number(e.target.value))}
@@ -130,7 +130,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             type="button"
             className="ribbon-icon-btn"
             style={{ width: 20, height: 20 }}
-            onClick={() => onZoomChange(Math.min(1.5, Number((zoom + 0.1).toFixed(2))))}
+            onClick={() => onZoomChange(Math.min(1.6, Number((zoom + 0.1).toFixed(2))))}
             title="Zoom In"
           >
             <Plus size={12} strokeWidth={2} />
