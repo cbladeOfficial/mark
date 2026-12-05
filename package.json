@@ -2,8 +2,9 @@
   "name": "mark",
   "private": true,
   "version": "1.0.0",
-  "description": "Mark — Rich Word & Markdown Studio by BladeWorks",
-  "author": "BladeWorks",
+  "description": "Mark — Rich Word & Markdown Studio",
+  "homepage": "https://github.com/cbladeOfficial/mark",
+  "author": "BladeWorks <66473206+cbladeOfficial@users.noreply.github.com>",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
@@ -53,6 +54,7 @@
     "linux": {
       "icon": "build/icon.png",
       "category": "Office",
+      "maintainer": "BladeWorks <66473206+cbladeOfficial@users.noreply.github.com>",
       "target": [
         "AppImage",
         "deb"
