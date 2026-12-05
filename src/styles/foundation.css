@@ -116,7 +116,7 @@ body {
 }
 html[data-electron='true'][data-platform='win32'] .title-bar,
 html[data-electron='true'][data-platform='linux'] .title-bar {
-  padding-right: 146px;
+  padding-right: 158px;
 }
 html[data-electron='true'][data-platform='darwin'] .title-bar {
   padding-left: 78px;
@@ -1182,15 +1182,19 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
 .backstage-drag-strip {
   display: none;
 }
-[data-electron='true'] .backstage-drag-strip {
+html[data-electron='true'] .backstage-drag-strip {
   display: block;
   position: absolute;
   top: 0;
   left: 0;
-  right: 144px;
-  height: 38px;
+  right: 0;
+  height: 40px;
+  background: linear-gradient(to right, var(--ui-ribbon-bg) 240px, var(--ui-desk-bg) 240px);
   -webkit-app-region: drag;
-  z-index: 5;
+  z-index: 6;
+}
+html[data-electron='true'][data-platform='darwin'] .backstage-drag-strip {
+  background: linear-gradient(to right, var(--ui-ribbon-bg) 240px, var(--ui-desk-bg) 240px);
 }
 .backstage-rail {
   width: 240px;
@@ -1200,8 +1204,8 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
   gap: 6px;
   flex-shrink: 0;
 }
-[data-electron='true'] .backstage-rail {
-  padding-top: 42px;
+html[data-electron='true'] .backstage-rail {
+  padding-top: 46px;
 }
 .backstage-content {
   flex: 1;
@@ -1209,15 +1213,34 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
   padding: 32px 40px;
   min-width: 0;
 }
-[data-electron='true'] .backstage-content {
-  padding-top: 46px;
+html[data-electron='true'] .backstage-content {
+  padding-top: 52px;
 }
-[data-electron='true'] .mark-print-preview-header {
-  padding-right: 152px !important;
+.mark-print-preview-header {
+  padding: 10px 18px;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-height: 44px;
+}
+html[data-electron='true']:not([data-platform='darwin']) .mark-print-preview-header {
+  padding-right: 162px !important;
   -webkit-app-region: drag;
 }
-[data-electron='true'] .mark-print-preview-header button {
+html[data-electron='true'][data-platform='darwin'] .mark-print-preview-header {
+  padding-left: 84px !important;
+  -webkit-app-region: drag;
+}
+html[data-electron='true'] .mark-print-preview-header button,
+html[data-electron='true'] .mark-print-preview-header input,
+html[data-electron='true'] .mark-print-preview-header select {
   -webkit-app-region: no-drag;
+}
+html[data-electron='true'] .mark-modal-backdrop {
+  padding-top: 46px !important;
+  padding-bottom: 18px !important;
+}
+html[data-electron='true'] .mark-modal-dialog {
+  max-height: calc(100dvh - 68px) !important;
 }
 
 @media (max-width: 768px) {

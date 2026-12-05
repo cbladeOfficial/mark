@@ -56,7 +56,7 @@ export const ModalShell: React.FC<{
   if (!open) return null;
   return (
     <div
-      className="no-print"
+      className="no-print mark-modal-backdrop"
       onClick={onClose}
       style={{
         position: 'fixed',
@@ -71,6 +71,7 @@ export const ModalShell: React.FC<{
       }}
     >
       <div
+        className="mark-modal-dialog"
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -1169,13 +1170,13 @@ export const PdfStudioModal: React.FC<{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '10px 18px',
           background: 'var(--ui-ribbon-bg)',
           color: 'var(--ui-ribbon-text)',
           borderBottom: '1px solid rgba(255,255,255,0.16)',
+          flexShrink: 0,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600 }}>
             Print Preview &amp; PDF Studio
           </span>
@@ -1184,7 +1185,7 @@ export const PdfStudioModal: React.FC<{
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <button
             type="button"
             className="qat-btn"
@@ -1233,9 +1234,11 @@ export const PdfStudioModal: React.FC<{
             <span>{exportingProgress ? exportingProgress : 'Download .pdf'}</span>
           </button>
 
-          <button type="button" className="qat-btn" onClick={onClose} aria-label="Close Print Preview">
-            <X size={17} />
-          </button>
+          {!isElectron && (
+            <button type="button" className="qat-btn" onClick={onClose} aria-label="Close Print Preview">
+              <X size={17} />
+            </button>
+          )}
         </div>
       </div>
 

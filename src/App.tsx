@@ -165,6 +165,10 @@ export function App() {
   useEffect(() => {
     applyThemeToRoot(uiTheme);
     saveUITheme(uiTheme);
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('electron') === 'win32') {
+      document.documentElement.dataset.electron = 'true';
+      document.documentElement.dataset.platform = 'win32';
+    }
     if (window.markDesktop?.isElectron) {
       document.documentElement.dataset.electron = 'true';
       document.documentElement.dataset.platform = window.markDesktop.platform || 'win32';

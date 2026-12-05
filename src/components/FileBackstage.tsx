@@ -514,7 +514,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
             <p style={{ margin: '0 0 22px', color: 'var(--ui-text-muted)', fontSize: 13 }}>
               Start from a clean canvas or a structured template with LaTeX, HTML containers, and page breaks.
             </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 16 }}>
               {DOCUMENT_TEMPLATES.map((tpl) => (
                 <div
                   key={tpl.id}
