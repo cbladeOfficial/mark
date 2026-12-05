@@ -117,13 +117,34 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
     const emitMarkdownNow = () => {
       const el = editorRef.current;
       if (!el) return;
+      // If user backspaced all visible text and no special nodes remain, clear empty formatting wrappers
+      const hasVisibleText = Boolean((el.textContent || '').replace(/\u200B/g, '').trim());
+      const hasRichBlocks = Boolean(
+        el.querySelector('img, svg, table, hr, .mark-latex-inline, .mark-latex-block, .mark-field-chip, .mark-page-break')
+      );
+      if (!hasVisibleText && !hasRichBlocks && !el.querySelector('font[data-explicit-empty="true"]')) {
+        if (el.innerHTML !== '' && el.innerHTML !== '<p><br></p>') {
+          el.innerHTML = '';
+        }
+      }
       const md = htmlToMarkdown(el.innerHTML);
       lastEmittedMdRef.current = md;
       onChange(md);
       updateHeightGuide();
+      inspectSelectionFormats();
     };
 
     const scheduleEmitMarkdown = () => {
+      const el = editorRef.current;
+      if (el) {
+        el.querySelectorAll('font[data-explicit-empty="true"]').forEach((f) => {
+          const clean = (f.textContent || '').replace(/\u200B/g, '');
+          if (clean.length > 0) {
+            f.removeAttribute('data-explicit-empty');
+          }
+        });
+      }
+      inspectSelectionFormats();
       if (debounceTimerRef.current) {
         window.clearTimeout(debounceTimerRef.current);
       }
@@ -165,21 +186,37 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
         else if (document.queryCommandState('justifyFull')) align = 'justify';
 
         const sel = window.getSelection();
-        let fontFamily = pageConfig.defaultFontFamily;
-        let fontSize = `${pageConfig.defaultFontSizePt}pt`;
-        if (sel && sel.anchorNode) {
-          const parentEl =
-            sel.anchorNode.nodeType === Node.ELEMENT_NODE
+        const editorEl = editorRef.current;
+        const cleanText = (editorEl?.textContent || '').replace(/\u200B/g, '').trim();
+        const anchorEl =
+          sel && sel.anchorNode
+            ? sel.anchorNode.nodeType === Node.ELEMENT_NODE
               ? (sel.anchorNode as HTMLElement)
-              : sel.anchorNode.parentElement;
-          if (parentEl) {
-            const comp = window.getComputedStyle(parentEl);
-            if (comp.fontFamily) fontFamily = comp.fontFamily;
-            if (comp.fontSize) {
-              const px = parseFloat(comp.fontSize);
-              if (!Number.isNaN(px)) {
-                fontSize = `${Math.round((px * 72) / 96)}pt`;
-              }
+              : sel.anchorNode.parentElement
+            : null;
+        const explicitFont = anchorEl?.closest('font') as HTMLElement | null;
+
+        let fontFamily = '';
+        let fontSize = `${pageConfig.defaultFontSizePt}pt`;
+
+        if (!cleanText && (!explicitFont || !editorEl?.contains(explicitFont))) {
+          fontFamily = '';
+        } else if (explicitFont && editorEl?.contains(explicitFont)) {
+          fontFamily = explicitFont.style.fontFamily || explicitFont.getAttribute('family') || pageConfig.defaultFontFamily;
+          const comp = window.getComputedStyle(explicitFont);
+          if (comp.fontSize) {
+            const px = parseFloat(comp.fontSize);
+            if (!Number.isNaN(px)) {
+              fontSize = `${Math.round((px * 72) / 96)}pt`;
+            }
+          }
+        } else if (cleanText && anchorEl && editorEl?.contains(anchorEl)) {
+          const comp = window.getComputedStyle(anchorEl);
+          fontFamily = comp.fontFamily || pageConfig.defaultFontFamily;
+          if (comp.fontSize) {
+            const px = parseFloat(comp.fontSize);
+            if (!Number.isNaN(px)) {
+              fontSize = `${Math.round((px * 72) / 96)}pt`;
             }
           }
         }
@@ -288,9 +325,12 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       }
 
       if (range.collapsed) {
-        fontEl.innerHTML = 'Text';
+        fontEl.setAttribute('data-explicit-empty', 'true');
+        const zwsp = document.createTextNode('\u200B');
+        fontEl.appendChild(zwsp);
         range.insertNode(fontEl);
-        range.selectNodeContents(fontEl);
+        range.setStart(zwsp, 1);
+        range.collapse(true);
       } else {
         const extracted = range.extractContents();
         fontEl.appendChild(extracted);

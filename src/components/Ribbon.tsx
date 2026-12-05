@@ -300,7 +300,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                 <div className="ribbon-group-stack">
                   <div className="ribbon-row" style={{ width: '100%' }}>
                     <FontPickerDropdown
-                      value={activeFormats.fontFamily || pageConfig.defaultFontFamily}
+                      value={activeFormats.fontFamily}
                       onChange={(fontVal) => onCommand({ type: 'fontFamily', value: fontVal })}
                     />
                     <select

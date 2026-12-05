@@ -119,7 +119,7 @@ export function App() {
     underline: false,
     strike: false,
     align: 'left',
-    fontFamily: "'Newsreader', Georgia, serif",
+    fontFamily: '',
     fontSize: '11pt',
   });
 

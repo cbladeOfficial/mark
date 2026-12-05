@@ -164,15 +164,20 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 1 1 200px;
-  min-width: 150px;
-  max-width: 360px;
+  flex: 0 0 280px;
+  width: 280px;
   margin-left: 8px;
   padding: 2px 8px 2px 10px;
   background: color-mix(in srgb, var(--ui-ribbon-text) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--ui-ribbon-text) 20%, transparent);
   border-radius: var(--radius-sm);
   transition: background-color 150ms var(--ease-spring), border-color 150ms var(--ease-spring);
+}
+@media (max-width: 1120px) {
+  .title-input-box {
+    flex: 0 0 210px;
+    width: 210px;
+  }
 }
 .title-input-box:hover,
 .title-input-box:focus-within {
@@ -202,13 +207,19 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
 .autosave-label {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  width: 68px;
   font-size: 11px;
   opacity: 0.85;
   white-space: nowrap;
   flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 1220px) {
+  .autosave-label {
+    width: 16px;
+  }
   .autosave-text {
     display: none;
   }

@@ -255,10 +255,11 @@ export const FontPickerDropdown: React.FC<{
   }, [allOptions, search]);
 
   const currentLabel = useMemo(() => {
+    if (!value || !value.trim()) return '';
     const found = allOptions.find(
       (o) => o.value === value || o.label.toLowerCase() === normalizeFontLabel(value).toLowerCase()
     );
-    return found ? found.label : normalizeFontLabel(value) || 'Select Font';
+    return found ? found.label : normalizeFontLabel(value);
   }, [allOptions, value]);
 
   const handleOpenToggle = () => {
@@ -306,14 +307,15 @@ export const FontPickerDropdown: React.FC<{
       >
         <span
           style={{
-            fontFamily: value,
+            fontFamily: currentLabel ? value : 'var(--font-ui)',
+            opacity: currentLabel ? 1 : 0.62,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
             fontSize: 12.5,
           }}
         >
-          {currentLabel}
+          {currentLabel || 'Font'}
         </span>
         <ChevronDown size={13} strokeWidth={1.75} style={{ flexShrink: 0, opacity: 0.7 }} />
       </button>

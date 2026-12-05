@@ -7,7 +7,9 @@ export function htmlToMarkdown(html: string): string {
   const root = doc.getElementById('__root');
   if (!root) return '';
 
-  const result = serializeChildren(root, { inPre: false, listDepth: 0 }).trim();
+  const result = serializeChildren(root, { inPre: false, listDepth: 0 })
+    .replace(/\u200B/g, '')
+    .trim();
   return result.replace(/\n{3,}/g, '\n\n');
 }
 
