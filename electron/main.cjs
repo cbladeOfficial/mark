@@ -40,10 +40,11 @@ function createMainWindow() {
   );
 
   const win = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    width: 1280,
+    height: 820,
     minWidth: 980,
     minHeight: 680,
+    center: true,
     show: false,
     title: 'Mark',
     backgroundColor: '#14532D',
@@ -70,6 +71,8 @@ function createMainWindow() {
 
   win.once('ready-to-show', () => {
     win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
+    win.center();
+    win.maximize();
     win.show();
   });
 
