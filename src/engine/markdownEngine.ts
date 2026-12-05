@@ -484,8 +484,24 @@ export function normalizeHtmlAttributes(html: string): string {
     }
 
     const widthAttr = htmlEl.getAttribute('width');
-    if (widthAttr && tag !== 'IMG' && tag !== 'SVG') {
-      htmlEl.style.width = /^\d+$/.test(widthAttr.trim()) ? `${widthAttr.trim()}px` : widthAttr;
+    if (widthAttr && tag !== 'SVG') {
+      htmlEl.style.width = /^\d+(\.\d+)?$/.test(widthAttr.trim()) ? `${widthAttr.trim()}px` : widthAttr;
+    } else if (widthAttr && tag === 'SVG' && !htmlEl.closest('.mark-latex-inline, .mark-latex-block')) {
+      if (widthAttr.includes('%') || widthAttr.includes('px')) {
+        htmlEl.style.width = widthAttr;
+      }
+    }
+
+    const heightAttr = htmlEl.getAttribute('height');
+    if (heightAttr && tag === 'IMG') {
+      const cleanH = heightAttr.trim();
+      if (cleanH && cleanH !== 'auto') {
+        htmlEl.style.height = /^\d+(\.\d+)?$/.test(cleanH) ? `${cleanH}px` : cleanH;
+      }
+    } else if (heightAttr && tag === 'SVG' && !htmlEl.closest('.mark-latex-inline, .mark-latex-block')) {
+      if (heightAttr.includes('px')) {
+        htmlEl.style.height = heightAttr;
+      }
     }
 
     // Add default comfortable padding if a div/p has background-color or border without explicit padding

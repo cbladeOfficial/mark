@@ -277,10 +277,13 @@ function serializeNode(node: Node, ctx: SerCtx): string {
     const alt = el.getAttribute('alt') || 'image';
     const align = el.getAttribute('align') || el.getAttribute('data-align');
     const width = el.getAttribute('width') || el.style.width;
-    if (align || width || el.style.borderRadius) {
+    const rawStyleH = el.style.height && el.style.height !== 'auto' ? el.style.height : '';
+    const height = el.getAttribute('height') || rawStyleH;
+    if (align || width || height || el.style.borderRadius) {
       const attrs = [`src="${src}"`, `alt="${alt}"`];
       if (align) attrs.push(`align="${align}"`);
       if (width) attrs.push(`width="${width}"`);
+      if (height) attrs.push(`height="${height}"`);
       if (el.style.borderRadius) attrs.push(`style="border-radius: ${el.style.borderRadius}"`);
       return `<img ${attrs.join(' ')} />`;
     }

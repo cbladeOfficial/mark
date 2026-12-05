@@ -845,6 +845,8 @@ export function App() {
                 jsFieldTargetRef.current = el;
                 setJsFieldModalState({ open: true, initialExpr });
               }}
+              onOpenImageModal={() => setImageModalOpen(true)}
+              onStepFontSize={stepFontSize}
             />
           )}
 
@@ -856,6 +858,7 @@ export function App() {
               onChange={(md) => handleContentChange(md)}
               spellcheckEnabled={spellcheckPrefs.enabled}
               spellcheckLocale={activeSpellLocale}
+              onStepFontSize={stepFontSize}
             />
           )}
 
@@ -868,6 +871,7 @@ export function App() {
                 onChange={(md) => handleContentChange(md)}
                 spellcheckEnabled={spellcheckPrefs.enabled}
                 spellcheckLocale={activeSpellLocale}
+                onStepFontSize={stepFontSize}
               />
               <PaginatedViewer
                 pages={pagination.pages}

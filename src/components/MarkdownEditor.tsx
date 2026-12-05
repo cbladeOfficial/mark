@@ -1,6 +1,7 @@
-import React, { useImperativeHandle, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ClipboardPaste, Search, Replace, X } from 'lucide-react';
 import type { RibbonCommand } from './Ribbon';
+import { EditorContextMenu, type ContextMenuAction } from './EditorContextMenu';
 
 export interface MarkdownHandle {
   applyCommand: (cmd: RibbonCommand) => void;
@@ -13,15 +14,36 @@ interface MarkdownEditorProps {
   onChange: (next: string) => void;
   spellcheckEnabled?: boolean;
   spellcheckLocale?: string;
+  onStepFontSize?: (dir: 1 | -1) => void;
 }
 
 export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorProps>(
-  ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US' }, ref) => {
+  ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US', onStepFontSize }, ref) => {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const gutterRef = useRef<HTMLDivElement | null>(null);
     const [showFind, setShowFind] = useState(false);
     const [findQuery, setFindQuery] = useState('');
     const [replaceQuery, setReplaceQuery] = useState('');
+    const [contextMenu, setContextMenu] = useState<{
+      position: { x: number; y: number };
+      selectionStats: { words: number; chars: number };
+    } | null>(null);
+
+    useEffect(() => {
+      if (!contextMenu) return;
+      const closeMenu = () => setContextMenu(null);
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setContextMenu(null);
+      };
+      window.addEventListener('mousedown', closeMenu);
+      window.addEventListener('scroll', closeMenu, true);
+      window.addEventListener('keydown', onKey);
+      return () => {
+        window.removeEventListener('mousedown', closeMenu);
+        window.removeEventListener('scroll', closeMenu, true);
+        window.removeEventListener('keydown', onKey);
+      };
+    }, [contextMenu]);
 
     const lineCount = React.useMemo(() => Math.max(1, value.split('\n').length), [value]);
 
@@ -177,6 +199,157 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
       onChange(value.split(findQuery).join(replaceQuery));
     };
 
+    const handleContextMenu = (e: React.MouseEvent<HTMLTextAreaElement>) => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      if (end <= start) return;
+
+      e.preventDefault();
+      const selected = value.slice(start, end);
+      const words = selected.trim() ? selected.trim().split(/\s+/).length : 0;
+      setContextMenu({
+        position: { x: e.clientX, y: e.clientY },
+        selectionStats: { words, chars: selected.length },
+      });
+    };
+
+    const replaceSelectedRange = (replacement: string) => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const next = value.slice(0, start) + replacement + value.slice(end);
+      onChange(next);
+      requestAnimationFrame(() => {
+        ta.focus();
+        ta.setSelectionRange(start, start + replacement.length);
+      });
+    };
+
+    const handleContextAction = (action: ContextMenuAction) => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      const start = ta.selectionStart;
+      const end = ta.selectionEnd;
+      const selected = value.slice(start, end);
+
+      switch (action.type) {
+        case 'bold':
+          wrapSelection('**', '**', 'bold text');
+          return;
+        case 'italic':
+          wrapSelection('*', '*', 'italic text');
+          return;
+        case 'underline':
+          wrapSelection('<u>', '</u>', 'underlined text');
+          return;
+        case 'strike':
+          wrapSelection('~~', '~~', 'strikethrough');
+          return;
+        case 'codeInline':
+          wrapSelection('`', '`', 'code');
+          return;
+        case 'kbd':
+          wrapSelection('<kbd>', '</kbd>', 'Ctrl+S');
+          return;
+        case 'highlight':
+          wrapSelection('==', '==', 'Highlighted text');
+          return;
+        case 'paragraph':
+          replaceSelectedRange(selected.replace(/^#{1,6}\s+|^>\s+|^[-*+]\s+|^\d+\.\s+/gm, ''));
+          return;
+        case 'heading': {
+          const hashes = '#'.repeat(Number(action.value));
+          const cleaned = selected.replace(/^#{1,6}\s+/gm, '');
+          replaceSelectedRange(
+            cleaned
+              .split('\n')
+              .map((line) => (line.trim() ? `${hashes} ${line}` : line))
+              .join('\n')
+          );
+          return;
+        }
+        case 'blockquote':
+          replaceSelectedRange(
+            selected
+              .split('\n')
+              .map((line) => `> ${line}`)
+              .join('\n')
+          );
+          return;
+        case 'ul':
+          replaceSelectedRange(
+            selected
+              .split('\n')
+              .map((line) => (line.trim() ? `- ${line}` : line))
+              .join('\n')
+          );
+          return;
+        case 'ol':
+          replaceSelectedRange(
+            selected
+              .split('\n')
+              .map((line, i) => (line.trim() ? `${i + 1}. ${line}` : line))
+              .join('\n')
+          );
+          return;
+        case 'align':
+          wrapSelection(`\n<div align="${action.value}">\n\n`, '\n\n</div>\n', 'Aligned block');
+          return;
+        case 'fontSizeStep':
+          onStepFontSize?.(action.dir);
+          return;
+        case 'case':
+          replaceSelectedRange(
+            action.value === 'upper'
+              ? selected.toUpperCase()
+              : action.value === 'lower'
+                ? selected.toLowerCase()
+                : selected.replace(/\b\w/g, (c) => c.toUpperCase())
+          );
+          return;
+        case 'cut':
+          if (selected) navigator.clipboard?.writeText(selected).catch(() => {});
+          replaceSelectedRange('');
+          return;
+        case 'copy':
+          if (selected) navigator.clipboard?.writeText(selected).catch(() => {});
+          return;
+        case 'paste':
+        case 'pastePlain':
+          navigator.clipboard?.readText().then((txt) => {
+            if (txt) replaceSelectedRange(txt);
+          }).catch(() => {});
+          return;
+        case 'selectAll':
+          ta.focus();
+          ta.setSelectionRange(0, value.length);
+          return;
+        case 'deleteSelection':
+          replaceSelectedRange('');
+          return;
+        case 'link': {
+          const url = window.prompt('Enter URL:', 'https://');
+          if (url) wrapSelection('[', `](${url})`, 'link text');
+          return;
+        }
+        case 'wrapLatex':
+          wrapSelection('$', '$', 'x^2 + y^2');
+          return;
+        case 'wrapBox':
+          wrapSelection(
+            '\n<div bgcolor="#F5F2EB" border-color="#14532D" border-radius="8px" padding="12px">\n',
+            '\n</div>\n',
+            'Callout text'
+          );
+          return;
+        default:
+          return;
+      }
+    };
+
     const quickSnippets = [
       { label: '+ Page Break', code: '\n<!-- pagebreak -->\n\n' },
       { label: '+ <div align="center">', code: '\n<div align="center">\n  Centered content\n</div>\n' },
@@ -330,6 +503,7 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             onChange={(e) => onChange(e.target.value)}
             onScroll={handleScroll}
             onKeyDown={handleKeyDown}
+            onContextMenu={handleContextMenu}
             spellCheck={spellcheckEnabled}
             lang={spellcheckLocale}
             aria-label="Markdown, HTML, and LaTeX Source Editor"
@@ -349,6 +523,15 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             }}
           />
         </div>
+
+        <EditorContextMenu
+          position={contextMenu?.position || null}
+          mode="text"
+          editorKind="markdown"
+          selectionStats={contextMenu?.selectionStats}
+          onAction={handleContextAction}
+          onClose={() => setContextMenu(null)}
+        />
       </div>
     );
   }

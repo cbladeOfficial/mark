@@ -106,6 +106,7 @@ function createMainWindow() {
       menu.append(new MenuItem({ role: 'cut', enabled: params.editFlags.canCut }));
       menu.append(new MenuItem({ role: 'copy', enabled: params.editFlags.canCopy }));
       menu.append(new MenuItem({ role: 'paste', enabled: params.editFlags.canPaste }));
+      menu.append(new MenuItem({ role: 'pasteAndMatchStyle', label: 'Paste Plain Text', enabled: params.editFlags.canPaste }));
       menu.append(new MenuItem({ type: 'separator' }));
       menu.append(new MenuItem({ role: 'selectAll', enabled: params.editFlags.canSelectAll }));
     } else if (params.selectionText) {

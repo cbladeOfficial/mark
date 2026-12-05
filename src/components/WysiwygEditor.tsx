@@ -1,10 +1,16 @@
-import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import katex from 'katex';
 import { renderDocumentToWysiwygHtml, normalizeHtmlAttributes } from '../engine/markdownEngine';
 import { htmlToMarkdown } from '../engine/htmlToMarkdown';
 import { evaluatePageExpression, resolveTemplateString } from '../engine/expressionEvaluator';
 import { getPageDimensionsPx, MM_TO_PX } from '../styles/themes';
 import type { HeaderFooterConfig, PageConfig } from '../types/document';
 import type { RibbonCommand } from './Ribbon';
+import {
+  EditorContextMenu,
+  type ContextMenuAction,
+  type MediaSelectionInfo,
+} from './EditorContextMenu';
 
 export interface WysiwygHandle {
   applyCommand: (cmd: RibbonCommand) => void;
@@ -37,6 +43,8 @@ interface WysiwygEditorProps {
   }) => void;
   onEditLatexChip: (el: HTMLElement, initialLatex: string, displayMode: boolean) => void;
   onEditFieldChip: (el: HTMLElement, initialExpr: string) => void;
+  onOpenImageModal?: () => void;
+  onStepFontSize?: (dir: 1 | -1) => void;
 }
 
 export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>(
@@ -58,16 +66,55 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       onActiveFormatsChange,
       onEditLatexChip,
       onEditFieldChip,
+      onOpenImageModal,
+      onStepFontSize,
     },
     ref
   ) => {
     const editorRef = useRef<HTMLDivElement | null>(null);
+    const canvasLayerRef = useRef<HTMLDivElement | null>(null);
     const lastEmittedMdRef = useRef<string | null>(null);
     const savedRangeRef = useRef<Range | null>(null);
     const debounceTimerRef = useRef<number | null>(null);
+    const selectedMediaElRef = useRef<HTMLElement | null>(null);
     const [sheetHeightPx, setSheetHeightPx] = useState<number>(0);
+    const [mediaRect, setMediaRect] = useState<{
+      left: number;
+      top: number;
+      width: number;
+      height: number;
+    } | null>(null);
+    const [contextMenu, setContextMenu] = useState<{
+      position: { x: number; y: number };
+      mode: 'text' | 'media';
+      hasTable: boolean;
+      selectionStats?: { words: number; chars: number };
+      mediaInfo?: MediaSelectionInfo;
+    } | null>(null);
 
     const dims = getPageDimensionsPx(pageConfig, header.enabled, footer.enabled);
+
+    const syncMediaRect = useCallback(() => {
+      const mediaEl = selectedMediaElRef.current;
+      const layerEl = canvasLayerRef.current;
+      if (!mediaEl || !layerEl || !editorRef.current?.contains(mediaEl)) {
+        selectedMediaElRef.current = null;
+        setMediaRect(null);
+        return;
+      }
+      const lRect = layerEl.getBoundingClientRect();
+      const mRect = mediaEl.getBoundingClientRect();
+      if (mRect.width <= 0 || mRect.height <= 0) {
+        setMediaRect(null);
+        return;
+      }
+      setMediaRect({
+        left: (mRect.left - lRect.left) / zoom,
+        top: (mRect.top - lRect.top) / zoom,
+        width: mRect.width / zoom,
+        height: mRect.height / zoom,
+      });
+    }, [zoom]);
 
     // Sync external rawContent -> WYSIWYG DOM only when change didn't originate from this editor
     useEffect(() => {
@@ -82,6 +129,26 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       inspectSelectionFormats();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rawContent]);
+
+    useEffect(() => {
+      syncMediaRect();
+    }, [syncMediaRect, rawContent, totalPages, pageConfig, header.enabled, footer.enabled]);
+
+    useEffect(() => {
+      if (!contextMenu) return;
+      const closeMenu = () => setContextMenu(null);
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') setContextMenu(null);
+      };
+      window.addEventListener('mousedown', closeMenu);
+      window.addEventListener('scroll', closeMenu, true);
+      window.addEventListener('keydown', onKey);
+      return () => {
+        window.removeEventListener('mousedown', closeMenu);
+        window.removeEventListener('scroll', closeMenu, true);
+        window.removeEventListener('keydown', onKey);
+      };
+    }, [contextMenu]);
 
     useEffect(() => {
       return () => {
@@ -189,18 +256,22 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
 
     const inspectSelectionFormats = () => {
       try {
-        const bold = document.queryCommandState('bold');
-        const italic = document.queryCommandState('italic');
-        const underline = document.queryCommandState('underline');
-        const strike = document.queryCommandState('strikeThrough');
-        let align = 'left';
-        if (document.queryCommandState('justifyCenter')) align = 'center';
-        else if (document.queryCommandState('justifyRight')) align = 'right';
-        else if (document.queryCommandState('justifyFull')) align = 'justify';
-
         const sel = window.getSelection();
         const editorEl = editorRef.current;
         const cleanText = (editorEl?.textContent || '').replace(/\u200B/g, '').trim();
+        const inEditor = Boolean(sel && sel.anchorNode && editorEl?.contains(sel.anchorNode));
+
+        const bold = inEditor || cleanText ? document.queryCommandState('bold') : false;
+        const italic = inEditor || cleanText ? document.queryCommandState('italic') : false;
+        const underline = inEditor || cleanText ? document.queryCommandState('underline') : false;
+        const strike = inEditor || cleanText ? document.queryCommandState('strikeThrough') : false;
+        let align = 'left';
+        if (inEditor) {
+          if (document.queryCommandState('justifyCenter')) align = 'center';
+          else if (document.queryCommandState('justifyRight')) align = 'right';
+          else if (document.queryCommandState('justifyFull')) align = 'justify';
+        }
+
         const anchorEl =
           sel && sel.anchorNode
             ? sel.anchorNode.nodeType === Node.ELEMENT_NODE
@@ -357,12 +428,9 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       inspectSelectionFormats();
     };
 
-    useImperativeHandle(ref, () => ({
-      focus: () => editorRef.current?.focus(),
-      insertHtml: (html: string) => insertHtmlAtCursor(html),
-      applyCommand: (cmd: RibbonCommand) => {
-        restoreSelection();
-        switch (cmd.type) {
+    const executeCommand = (cmd: RibbonCommand) => {
+      restoreSelection();
+      switch (cmd.type) {
           case 'bold':
             document.execCommand('bold');
             break;
@@ -487,13 +555,132 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
         }
         emitMarkdownNow();
         inspectSelectionFormats();
-      },
+      };
+
+    useImperativeHandle(ref, () => ({
+      focus: () => editorRef.current?.focus(),
+      insertHtml: (html: string) => insertHtmlAtCursor(html),
+      applyCommand: (cmd: RibbonCommand) => executeCommand(cmd),
     }));
 
+    const selectMediaElement = (el: HTMLElement | null) => {
+      selectedMediaElRef.current = el;
+      syncMediaRect();
+    };
+
+    const getMediaInfo = (mediaEl: HTMLElement): MediaSelectionInfo => {
+      const mRect = mediaEl.getBoundingClientRect();
+      const widthLabel =
+        mediaEl.style.width ||
+        mediaEl.getAttribute('width') ||
+        `${Math.round(mRect.width / zoom)}px`;
+      const container = mediaEl.closest('figure, div[align], div[data-align], p') as HTMLElement | null;
+      const align =
+        mediaEl.getAttribute('align') ||
+        mediaEl.getAttribute('data-align') ||
+        mediaEl.style.float ||
+        container?.getAttribute('align') ||
+        container?.getAttribute('data-align') ||
+        container?.style.textAlign ||
+        'left';
+      const radiusPx = parseFloat(mediaEl.style.borderRadius || '0');
+      const hasCaption = Boolean(mediaEl.closest('figure')?.querySelector('figcaption'));
+      return {
+        tagName: mediaEl.tagName.toUpperCase() === 'SVG' ? 'SVG' : 'IMG',
+        widthLabel,
+        align: align.toLowerCase(),
+        rounded: Number.isFinite(radiusPx) && radiusPx >= 6,
+        hasCaption,
+      };
+    };
+
+    const startMediaResize = (
+      handle: 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w',
+      e: React.PointerEvent<HTMLDivElement>
+    ) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const mediaEl = selectedMediaElRef.current;
+      const layerEl = canvasLayerRef.current;
+      if (!mediaEl || !layerEl) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startBox = mediaEl.getBoundingClientRect();
+      const startW = startBox.width / zoom;
+      const startH = startBox.height / zoom;
+      const aspect = startW / Math.max(1, startH);
+      const maxBodyW = Math.max(80, dims.widthPx - dims.marginLeftPx - dims.marginRightPx);
+      const isCorner = handle.length === 2;
+      let latestW = Math.round(startW);
+      let latestH = Math.round(startH);
+
+      const onMove = (ev: PointerEvent) => {
+        const dx = (ev.clientX - startX) / zoom;
+        const dy = (ev.clientY - startY) / zoom;
+
+        if (isCorner) {
+          const sx = handle.includes('w') ? -dx : dx;
+          const sy = handle.includes('n') ? -dy : dy;
+          const deltaW = Math.abs(sx) >= Math.abs(sy * aspect) ? sx : sy * aspect;
+          latestW = Math.max(28, Math.min(maxBodyW, Math.round(startW + deltaW)));
+          latestH = Math.max(20, Math.round(latestW / aspect));
+          mediaEl.style.width = `${latestW}px`;
+          if (mediaEl.tagName.toUpperCase() === 'IMG') {
+            mediaEl.style.height = 'auto';
+            mediaEl.removeAttribute('height');
+          } else {
+            mediaEl.style.height = `${latestH}px`;
+          }
+        } else if (handle === 'e' || handle === 'w') {
+          const sx = handle === 'w' ? -dx : dx;
+          latestW = Math.max(28, Math.min(maxBodyW, Math.round(startW + sx)));
+          latestH = Math.round(startH);
+          mediaEl.style.width = `${latestW}px`;
+          mediaEl.style.height = `${latestH}px`;
+        } else {
+          const sy = handle === 'n' ? -dy : dy;
+          latestW = Math.round(startW);
+          latestH = Math.max(24, Math.min(1100, Math.round(startH + sy)));
+          mediaEl.style.width = `${latestW}px`;
+          mediaEl.style.height = `${latestH}px`;
+        }
+
+        const lRect = layerEl.getBoundingClientRect();
+        const mRect = mediaEl.getBoundingClientRect();
+        setMediaRect({
+          left: (mRect.left - lRect.left) / zoom,
+          top: (mRect.top - lRect.top) / zoom,
+          width: mRect.width / zoom,
+          height: mRect.height / zoom,
+        });
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        mediaEl.setAttribute('width', `${latestW}px`);
+        if (isCorner && mediaEl.tagName.toUpperCase() === 'IMG') {
+          mediaEl.removeAttribute('height');
+          mediaEl.style.height = 'auto';
+        } else {
+          mediaEl.setAttribute('height', `${latestH}px`);
+        }
+        emitMarkdownNow();
+        updateHeightGuide();
+        syncMediaRect();
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    };
+
     const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
+      setContextMenu(null);
       const target = e.target as HTMLElement;
       const latexEl = target.closest('.mark-latex-inline, .mark-latex-block') as HTMLElement | null;
       if (latexEl) {
+        selectMediaElement(null);
         e.preventDefault();
         const tex = latexEl.getAttribute('data-latex') || '';
         const isBlock = latexEl.classList.contains('mark-latex-block');
@@ -503,6 +690,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
 
       const fieldEl = target.closest('.mark-field-chip') as HTMLElement | null;
       if (fieldEl) {
+        selectMediaElement(null);
         e.preventDefault();
         const expr = fieldEl.getAttribute('data-expr') || 'page';
         onEditFieldChip(fieldEl, expr);
@@ -511,9 +699,364 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
 
       const breakEl = target.closest('.mark-page-break') as HTMLElement | null;
       if (breakEl && e.detail === 2) {
-        // Double click a page break to remove it
+        selectMediaElement(null);
         breakEl.remove();
         emitMarkdownNow();
+        return;
+      }
+
+      const mediaEl = target.closest('img, svg') as HTMLElement | null;
+      if (
+        mediaEl &&
+        editorRef.current?.contains(mediaEl) &&
+        !mediaEl.closest('.mark-latex-inline, .mark-latex-block, .mark-field-chip')
+      ) {
+        selectMediaElement(mediaEl);
+        return;
+      }
+
+      selectMediaElement(null);
+    };
+
+    const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const mediaEl = selectedMediaElRef.current;
+      if (!mediaEl || !editorRef.current?.contains(mediaEl)) return;
+      if (e.key === 'Escape') {
+        selectMediaElement(null);
+        return;
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !(e.target as HTMLElement)?.closest('figcaption')) {
+        e.preventDefault();
+        const figure = mediaEl.closest('figure');
+        if (figure && editorRef.current.contains(figure)) {
+          figure.remove();
+        } else {
+          mediaEl.remove();
+        }
+        selectMediaElement(null);
+        emitMarkdownNow();
+      }
+    };
+
+    const handleContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+      const target = e.target as HTMLElement;
+      const mediaEl = target.closest('img, svg') as HTMLElement | null;
+      if (
+        mediaEl &&
+        editorRef.current?.contains(mediaEl) &&
+        !mediaEl.closest('.mark-latex-inline, .mark-latex-block, .mark-field-chip')
+      ) {
+        e.preventDefault();
+        selectMediaElement(mediaEl);
+        setContextMenu({
+          position: { x: e.clientX, y: e.clientY },
+          mode: 'media',
+          hasTable: false,
+          mediaInfo: getMediaInfo(mediaEl),
+        });
+        return;
+      }
+
+      const sel = window.getSelection();
+      if (
+        sel &&
+        !sel.isCollapsed &&
+        sel.rangeCount > 0 &&
+        editorRef.current?.contains(sel.anchorNode) &&
+        sel.toString().length > 0
+      ) {
+        e.preventDefault();
+        const range = sel.getRangeAt(0);
+        savedRangeRef.current = range.cloneRange();
+        const selectedStr = sel.toString();
+        const words = selectedStr.trim() ? selectedStr.trim().split(/\s+/).length : 0;
+        const anchorEl =
+          sel.anchorNode?.nodeType === Node.ELEMENT_NODE
+            ? (sel.anchorNode as HTMLElement)
+            : sel.anchorNode?.parentElement;
+        const hasTable = Boolean(anchorEl?.closest('table'));
+        setContextMenu({
+          position: { x: e.clientX, y: e.clientY },
+          mode: 'text',
+          hasTable,
+          selectionStats: { words, chars: selectedStr.length },
+        });
+      }
+    };
+
+    const handleContextAction = (action: ContextMenuAction) => {
+      const mediaEl = selectedMediaElRef.current;
+
+      // Media-specific actions
+      if (action.type.startsWith('media') && mediaEl && editorRef.current?.contains(mediaEl)) {
+        switch (action.type) {
+          case 'mediaWidth':
+            mediaEl.setAttribute('width', action.value);
+            mediaEl.removeAttribute('height');
+            mediaEl.style.width = action.value;
+            mediaEl.style.height = 'auto';
+            emitMarkdownNow();
+            syncMediaRect();
+            return;
+          case 'mediaResetSize':
+            mediaEl.removeAttribute('width');
+            mediaEl.removeAttribute('height');
+            mediaEl.style.width = '';
+            mediaEl.style.height = '';
+            emitMarkdownNow();
+            syncMediaRect();
+            return;
+          case 'mediaAlign': {
+            const parentBlock = mediaEl.closest('figure, div[align], div[data-align]') as HTMLElement | null;
+            if (parentBlock && editorRef.current.contains(parentBlock) && parentBlock !== editorRef.current) {
+              parentBlock.setAttribute('align', action.value);
+              parentBlock.setAttribute('data-align', action.value);
+              parentBlock.style.textAlign = action.value;
+            } else {
+              mediaEl.setAttribute('align', action.value);
+              mediaEl.setAttribute('data-align', action.value);
+              if (action.value === 'center') {
+                mediaEl.style.float = '';
+                mediaEl.style.display = 'block';
+                mediaEl.style.marginLeft = 'auto';
+                mediaEl.style.marginRight = 'auto';
+              } else {
+                mediaEl.style.display = '';
+                mediaEl.style.marginLeft = '';
+                mediaEl.style.marginRight = '';
+                mediaEl.style.float = action.value;
+              }
+            }
+            emitMarkdownNow();
+            syncMediaRect();
+            return;
+          }
+          case 'mediaToggleRounded': {
+            const currentlyRounded = parseFloat(mediaEl.style.borderRadius || '0') >= 6;
+            mediaEl.style.borderRadius = currentlyRounded ? '0px' : '10px';
+            emitMarkdownNow();
+            return;
+          }
+          case 'mediaCaption': {
+            const existingFig = mediaEl.closest('figure');
+            const currentCap = existingFig?.querySelector('figcaption')?.textContent || '';
+            const nextCap = window.prompt('Figure caption (leave blank to remove):', currentCap);
+            if (nextCap === null) return;
+            if (existingFig && editorRef.current.contains(existingFig)) {
+              const capEl = existingFig.querySelector('figcaption');
+              if (!nextCap.trim()) {
+                capEl?.remove();
+              } else if (capEl) {
+                capEl.textContent = nextCap.trim();
+              } else {
+                const fc = document.createElement('figcaption');
+                fc.textContent = nextCap.trim();
+                existingFig.appendChild(fc);
+              }
+            } else if (nextCap.trim()) {
+              const fig = document.createElement('figure');
+              fig.setAttribute('align', 'center');
+              mediaEl.parentNode?.insertBefore(fig, mediaEl);
+              fig.appendChild(mediaEl);
+              const fc = document.createElement('figcaption');
+              fc.textContent = nextCap.trim();
+              fig.appendChild(fc);
+            }
+            emitMarkdownNow();
+            syncMediaRect();
+            return;
+          }
+          case 'mediaAlt': {
+            const curAlt = mediaEl.getAttribute('alt') || '';
+            const nextAlt = window.prompt('Image alt text:', curAlt);
+            if (nextAlt !== null) {
+              mediaEl.setAttribute('alt', nextAlt);
+              emitMarkdownNow();
+            }
+            return;
+          }
+          case 'mediaCopyMarkup': {
+            const markup = htmlToMarkdown(mediaEl.closest('figure')?.outerHTML || mediaEl.outerHTML).trim();
+            navigator.clipboard?.writeText(markup).catch(() => {});
+            return;
+          }
+          case 'mediaReplace':
+            onOpenImageModal?.();
+            return;
+          case 'mediaDelete': {
+            const fig = mediaEl.closest('figure');
+            if (fig && editorRef.current.contains(fig)) {
+              fig.remove();
+            } else {
+              mediaEl.remove();
+            }
+            selectMediaElement(null);
+            emitMarkdownNow();
+            return;
+          }
+          default:
+            return;
+        }
+      }
+
+      // Text / Selection actions
+      restoreSelection();
+      const sel = window.getSelection();
+      const selectedText = sel?.toString() || '';
+
+      switch (action.type) {
+        case 'bold':
+        case 'italic':
+        case 'underline':
+        case 'strike':
+        case 'clearFormat':
+        case 'paragraph':
+        case 'blockquote':
+        case 'ul':
+        case 'ol':
+        case 'codeInline':
+        case 'kbd':
+          executeCommand(action);
+          return;
+        case 'heading':
+          executeCommand({ type: 'heading', value: action.value });
+          return;
+        case 'align':
+          executeCommand({ type: 'align', value: action.value });
+          return;
+        case 'highlight':
+          wrapSelectionWithFont({ bgcolor: '#FEF08A' });
+          return;
+        case 'fontSizeStep':
+          onStepFontSize?.(action.dir);
+          return;
+        case 'cut':
+          if (selectedText) navigator.clipboard?.writeText(selectedText).catch(() => {});
+          document.execCommand('cut');
+          emitMarkdownNow();
+          return;
+        case 'copy':
+          if (selectedText) navigator.clipboard?.writeText(selectedText).catch(() => {});
+          document.execCommand('copy');
+          return;
+        case 'copyMarkdown': {
+          if (sel && sel.rangeCount > 0) {
+            const temp = document.createElement('div');
+            temp.appendChild(sel.getRangeAt(0).cloneContents());
+            const md = htmlToMarkdown(temp.innerHTML).trim() || selectedText;
+            navigator.clipboard?.writeText(md).catch(() => {});
+          }
+          return;
+        }
+        case 'paste':
+        case 'pastePlain':
+          navigator.clipboard?.readText().then((txt) => {
+            if (txt) {
+              document.execCommand('insertText', false, txt);
+              emitMarkdownNow();
+            }
+          }).catch(() => {});
+          return;
+        case 'selectAll':
+          if (editorRef.current && sel) {
+            const range = document.createRange();
+            range.selectNodeContents(editorRef.current);
+            sel.removeAllRanges();
+            sel.addRange(range);
+            savedRangeRef.current = range.cloneRange();
+            inspectSelectionFormats();
+          }
+          return;
+        case 'deleteSelection':
+          document.execCommand('delete');
+          emitMarkdownNow();
+          return;
+        case 'case': {
+          if (!selectedText) return;
+          const next =
+            action.value === 'upper'
+              ? selectedText.toUpperCase()
+              : action.value === 'lower'
+                ? selectedText.toLowerCase()
+                : selectedText.replace(/\b\w/g, (ch) => ch.toUpperCase());
+          document.execCommand('insertText', false, next);
+          emitMarkdownNow();
+          return;
+        }
+        case 'link':
+          executeCommand({ type: 'link' });
+          return;
+        case 'wrapLatex': {
+          const tex = selectedText.trim() || 'x^2 + y^2 = r^2';
+          const rendered = katex.renderToString(tex, {
+            displayMode: false,
+            throwOnError: false,
+            strict: false,
+          });
+          insertHtmlAtCursor(
+            `<span class="mark-latex-inline" data-latex="${tex.replace(/"/g, '&quot;')}" contenteditable="false">${rendered}</span>&nbsp;`
+          );
+          return;
+        }
+        case 'wrapBox': {
+          const content = selectedText.trim() || 'Callout content';
+          insertHtmlAtCursor(
+            `<div bgcolor="#F5F2EB" border-color="#14532D" border-radius="8px" padding="12px">${content}</div><p><br/></p>`
+          );
+          return;
+        }
+        case 'tableRowAbove':
+        case 'tableRowBelow':
+        case 'tableColRight':
+        case 'tableDeleteRow':
+        case 'tableDeleteTable': {
+          const anchor = sel?.anchorNode;
+          const cell = (anchor?.nodeType === 1 ? (anchor as HTMLElement) : anchor?.parentElement)?.closest(
+            'td, th'
+          ) as HTMLTableCellElement | null;
+          const row = cell?.closest('tr') as HTMLTableRowElement | null;
+          const table = row?.closest('table') as HTMLTableElement | null;
+          if (!table || !row || !cell) return;
+
+          if (action.type === 'tableDeleteTable') {
+            table.remove();
+            emitMarkdownNow();
+            return;
+          }
+          if (action.type === 'tableDeleteRow') {
+            if (table.querySelectorAll('tr').length <= 1) table.remove();
+            else row.remove();
+            emitMarkdownNow();
+            return;
+          }
+          if (action.type === 'tableRowAbove' || action.type === 'tableRowBelow') {
+            const newRow = document.createElement('tr');
+            const colCount = row.children.length || 1;
+            for (let i = 0; i < colCount; i += 1) {
+              const td = document.createElement('td');
+              td.textContent = 'Cell';
+              newRow.appendChild(td);
+            }
+            if (action.type === 'tableRowAbove') row.parentNode?.insertBefore(newRow, row);
+            else row.parentNode?.insertBefore(newRow, row.nextSibling);
+            emitMarkdownNow();
+            return;
+          }
+          if (action.type === 'tableColRight') {
+            const colIdx = Array.from(row.children).indexOf(cell);
+            table.querySelectorAll('tr').forEach((r) => {
+              const isHeader = r.parentElement?.tagName === 'THEAD';
+              const newCell = document.createElement(isHeader ? 'th' : 'td');
+              newCell.textContent = isHeader ? 'Header' : 'Cell';
+              const refChild = r.children[colIdx + 1] || null;
+              r.insertBefore(newCell, refChild);
+            });
+            emitMarkdownNow();
+          }
+          return;
+        }
+        default:
+          return;
       }
     };
 
@@ -671,7 +1214,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
             )}
 
             {/* Main Editable Body */}
-            <div style={{ position: 'relative', flex: 1 }}>
+            <div ref={canvasLayerRef} style={{ position: 'relative', flex: 1 }}>
               {/* Automatic Page Overflow Indicators */}
               {overflowGuideTops.map((topPx, i) => (
                 <div
@@ -717,8 +1260,14 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
                 onInput={scheduleEmitMarkdown}
                 onBlur={emitMarkdownNow}
                 onKeyUp={saveSelection}
+                onKeyDown={handleEditorKeyDown}
                 onMouseUp={saveSelection}
                 onClick={handleCanvasClick}
+                onContextMenu={handleContextMenu}
+                onLoadCapture={() => {
+                  updateHeightGuide();
+                  syncMediaRect();
+                }}
                 style={{
                   minHeight: dims.bodyHeightPx,
                   fontFamily: pageConfig.defaultFontFamily,
@@ -726,6 +1275,44 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
                   lineHeight: pageConfig.lineHeight,
                 }}
               />
+
+              {/* MS Word-style Mouse Resize Handles for Selected Images / Vectors */}
+              {mediaRect && (
+                <div
+                  className="no-print mark-media-resizer"
+                  contentEditable={false}
+                  style={{
+                    left: mediaRect.left,
+                    top: mediaRect.top,
+                    width: mediaRect.width,
+                    height: mediaRect.height,
+                  }}
+                >
+                  {(
+                    [
+                      { id: 'nw', left: '0%', top: '0%', cursor: 'nwse-resize' },
+                      { id: 'n', left: '50%', top: '0%', cursor: 'ns-resize' },
+                      { id: 'ne', left: '100%', top: '0%', cursor: 'nesw-resize' },
+                      { id: 'e', left: '100%', top: '50%', cursor: 'ew-resize' },
+                      { id: 'se', left: '100%', top: '100%', cursor: 'nwse-resize' },
+                      { id: 's', left: '50%', top: '100%', cursor: 'ns-resize' },
+                      { id: 'sw', left: '0%', top: '100%', cursor: 'nesw-resize' },
+                      { id: 'w', left: '0%', top: '50%', cursor: 'ew-resize' },
+                    ] as const
+                  ).map((h) => (
+                    <div
+                      key={h.id}
+                      className="mark-resize-handle"
+                      data-resize-handle={h.id}
+                      style={{ left: h.left, top: h.top, cursor: h.cursor }}
+                      onPointerDown={(ev) => startMediaResize(h.id, ev)}
+                    />
+                  ))}
+                  <div className="mark-resize-badge">
+                    {Math.round(mediaRect.width)} x {Math.round(mediaRect.height)} px
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Footer Preview */}
@@ -750,6 +1337,16 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
             )}
           </div>
         </div>
+        <EditorContextMenu
+          position={contextMenu?.position || null}
+          mode={contextMenu?.mode || 'text'}
+          editorKind="wysiwyg"
+          selectionStats={contextMenu?.selectionStats}
+          hasTable={contextMenu?.hasTable}
+          mediaInfo={contextMenu?.mediaInfo}
+          onAction={handleContextAction}
+          onClose={() => setContextMenu(null)}
+        />
       </div>
     );
   }
