@@ -582,6 +582,95 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
     var(--ui-desk-bg);
 }
 
+/* Google Drive-Style Paginated Viewport & HUD */
+.paginated-viewport {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.paginated-scroll-badge {
+  position: absolute;
+  top: 12px;
+  right: 24px;
+  z-index: 18;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.84);
+  color: #FAF8F3;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.paginated-scroll-badge.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.paginated-nav-pill {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.88);
+  color: #FAF8F3;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(8px);
+  user-select: none;
+}
+
+.paginated-nav-label {
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #FAF8F3;
+}
+
+.paginated-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #FAF8F3;
+  cursor: pointer;
+  transition: background 120ms ease, opacity 120ms ease;
+}
+
+.paginated-nav-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.paginated-nav-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
 /* Physical Page Sheet */
 .doc-page-sheet {
   position: relative;

@@ -130,15 +130,60 @@ function createMainWindow() {
   });
 }
 
-// Native Desktop Print & Vector PDF Export via Electron webContents
-ipcMain.handle('mark:print', async (event) => {
+// Native Desktop Print, Printer Enumeration, PDF Preview & Vector PDF Export
+ipcMain.handle('mark:get-printers', async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || typeof win.webContents.getPrintersAsync !== 'function') return [];
+  try {
+    const printers = await win.webContents.getPrintersAsync();
+    return printers.map((p) => ({
+      name: p.name,
+      displayName: p.displayName || p.name,
+      isDefault: Boolean(p.isDefault),
+      status: p.status,
+    }));
+  } catch {
+    return [];
+  }
+});
+
+ipcMain.handle('mark:print', async (event, opts) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win) return { ok: false };
+  const silent = typeof opts?.silent === 'boolean' ? opts.silent : false;
+  const printOpts = {
+    silent,
+    printBackground: true,
+    ...(opts?.deviceName ? { deviceName: String(opts.deviceName) } : {}),
+    ...(typeof opts?.copies === 'number' && opts.copies > 1 ? { copies: Math.min(99, Math.floor(opts.copies)) } : {}),
+    ...(typeof opts?.color === 'boolean' ? { color: opts.color } : {}),
+    ...(typeof opts?.landscape === 'boolean' ? { landscape: opts.landscape } : {}),
+    ...(Array.isArray(opts?.pageRanges) && opts.pageRanges.length > 0 ? { pageRanges: opts.pageRanges } : {}),
+  };
   return new Promise((resolve) => {
-    win.webContents.print({ silent: false, printBackground: true }, (success, failureReason) => {
+    win.webContents.print(printOpts, (success, failureReason) => {
       resolve({ ok: success, reason: failureReason });
     });
   });
+});
+
+ipcMain.handle('mark:open-pdf-preview', async (event, options) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win) return { ok: false };
+  try {
+    const safeTitle = (options?.title || 'document').replace(/[<>:"/\\|?*]+/g, '-');
+    const pdfBuffer = await win.webContents.printToPDF({
+      printBackground: true,
+      preferCSSPageSize: true,
+      margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    });
+    const outPath = path.join(app.getPath('temp'), `${safeTitle}-preview-${Date.now()}.pdf`);
+    fs.writeFileSync(outPath, pdfBuffer);
+    const err = await shell.openPath(outPath);
+    return { ok: !err, filePath: outPath };
+  } catch (e) {
+    return { ok: false, reason: String(e) };
+  }
 });
 
 ipcMain.handle('mark:save-native-pdf', async (event, options) => {

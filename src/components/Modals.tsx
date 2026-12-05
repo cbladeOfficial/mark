@@ -15,6 +15,7 @@ import {
   Shapes,
   Sticker,
   BookOpen,
+  ExternalLink,
 } from 'lucide-react';
 import type {
   HeaderFooterConfig,
@@ -31,6 +32,11 @@ import type {
 import { THEME_PRESETS } from '../styles/themes';
 import { evaluatePageExpression } from '../engine/expressionEvaluator';
 import { PaginatedViewer } from './PaginatedViewer';
+import {
+  parsePageRangesZeroIndexed,
+  type DesktopPrinterInfo,
+  type DesktopPrintOptions,
+} from '../engine/pdfExporter';
 import { VECTOR_ASSETS } from '../data/stockIllustrations';
 import { FontPickerDropdown } from './FontPickerDropdown';
 import {
@@ -1073,7 +1079,8 @@ export const PdfStudioModal: React.FC<{
   footer: HeaderFooterConfig;
   onChangePageConfig: (patch: Partial<PageConfig>) => void;
   onDownloadPdf: () => Promise<void>;
-  onPrint: () => void;
+  onPrint: (opts?: DesktopPrintOptions) => void;
+  onOpenPdfPreview?: () => Promise<void>;
   onBackToEdit: () => void;
   exportingProgress: string | null;
 }> = ({
@@ -1086,22 +1093,51 @@ export const PdfStudioModal: React.FC<{
   onChangePageConfig,
   onDownloadPdf,
   onPrint,
+  onOpenPdfPreview,
   onBackToEdit,
   exportingProgress,
 }) => {
   const [previewZoom, setPreviewZoom] = useState(0.75);
   const [spreadMode, setSpreadMode] = useState<'single' | 'two-up'>('single');
   const [currentPage, setCurrentPage] = useState(1);
+  const [printers, setPrinters] = useState<DesktopPrinterInfo[]>([]);
+  const [selectedPrinter, setSelectedPrinter] = useState('');
+  const [copies, setCopies] = useState(1);
+  const [colorMode, setColorMode] = useState<'color' | 'mono'>('color');
+  const [rangeMode, setRangeMode] = useState<'all' | 'custom'>('all');
+  const [customRange, setCustomRange] = useState('1-' + Math.max(1, pages.length));
+
+  useEffect(() => {
+    if (!open || !window.markDesktop?.getPrinters) return;
+    window.markDesktop
+      .getPrinters()
+      .then((list) => {
+        if (!Array.isArray(list)) return;
+        setPrinters(list);
+        const def = list.find((p) => p.isDefault) || list[0];
+        if (def && !selectedPrinter) {
+          setSelectedPrinter(def.name);
+        }
+      })
+      .catch(() => {});
+  }, [open, selectedPrinter]);
 
   if (!open) return null;
 
   const clampedPage = Math.min(currentPage, Math.max(1, pages.length));
+  const isElectron = Boolean(window.markDesktop?.isElectron);
 
-  const jumpToSheet = (pageNum: number) => {
-    const next = Math.max(1, Math.min(pages.length, pageNum));
-    setCurrentPage(next);
-    const el = document.getElementById(`studio-page-${next}`);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const buildDesktopPrintOptions = (silent: boolean): DesktopPrintOptions => {
+    const parsedRanges =
+      rangeMode === 'custom' ? parsePageRangesZeroIndexed(customRange, pages.length) : [];
+    return {
+      silent,
+      deviceName: selectedPrinter || undefined,
+      copies: Math.max(1, Math.min(99, copies)),
+      color: colorMode === 'color',
+      landscape: pageConfig.orientation === 'landscape',
+      pageRanges: parsedRanges.length > 0 ? parsedRanges : undefined,
+    };
   };
 
   return (
@@ -1161,10 +1197,31 @@ export const PdfStudioModal: React.FC<{
             <span>Back to Editor</span>
           </button>
 
-          <button type="button" className="ui-btn ui-btn-accent" onClick={onPrint}>
+          <button
+            type="button"
+            className="ui-btn ui-btn-accent"
+            onClick={() => onPrint(buildDesktopPrintOptions(isElectron))}
+            title={
+              isElectron
+                ? 'Print directly to the selected printer using these settings'
+                : 'Open browser Print Preview'
+            }
+          >
             <Printer size={15} strokeWidth={1.75} />
-            <span>Print Document...</span>
+            <span>{isElectron ? 'Print Now' : 'Print Document...'}</span>
           </button>
+
+          {isElectron && onOpenPdfPreview && (
+            <button
+              type="button"
+              className="qat-btn"
+              onClick={() => void onOpenPdfPreview()}
+              title="Open rendered PDF in external viewer (supports browser print preview)"
+            >
+              <ExternalLink size={14} strokeWidth={1.75} />
+              <span>PDF Viewer</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -1187,44 +1244,102 @@ export const PdfStudioModal: React.FC<{
         <aside
           className="mark-print-preview-aside"
           style={{
-            width: 265,
+            width: 276,
             flexShrink: 0,
             background: 'var(--ui-surface)',
             borderRight: '1px solid var(--ui-border)',
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
-            gap: 14,
+            gap: 12,
             overflowY: 'auto',
           }}
         >
           <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)' }}>
-            Print Preview Controls
+            Printer &amp; Print Options
           </div>
 
-          {/* Page Navigation */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+          {printers.length > 0 && (
+            <label style={fieldLabelStyle}>
+              <span>Printer</span>
+              <select
+                className="ribbon-select"
+                value={selectedPrinter}
+                onChange={(e) => setSelectedPrinter(e.target.value)}
+              >
+                {printers.map((pr) => (
+                  <option key={pr.name} value={pr.name}>
+                    {pr.displayName}{pr.isDefault ? ' (Default)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <label style={fieldLabelStyle}>
+              <span>Copies</span>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                className="ribbon-input"
+                value={copies}
+                onChange={(e) => setCopies(Math.max(1, Math.min(99, parseInt(e.target.value || '1', 10) || 1)))}
+              />
+            </label>
+            <label style={fieldLabelStyle}>
+              <span>Color Mode</span>
+              <select
+                className="ribbon-select"
+                value={colorMode}
+                onChange={(e) => setColorMode(e.target.value as 'color' | 'mono')}
+              >
+                <option value="color">Color</option>
+                <option value="mono">Grayscale</option>
+              </select>
+            </label>
+          </div>
+
+          <label style={fieldLabelStyle}>
+            <span>Pages to Print</span>
+            <select
+              className="ribbon-select"
+              value={rangeMode}
+              onChange={(e) => setRangeMode(e.target.value as 'all' | 'custom')}
+            >
+              <option value="all">All Pages (1–{pages.length})</option>
+              <option value="custom">Custom Page Range</option>
+            </select>
+          </label>
+
+          {rangeMode === 'custom' && (
+            <input
+              type="text"
+              className="ribbon-input"
+              placeholder="e.g. 1-3, 5"
+              aria-label="Custom page range"
+              value={customRange}
+              onChange={(e) => setCustomRange(e.target.value)}
+            />
+          )}
+
+          {isElectron && (
             <button
               type="button"
               className="ui-btn"
-              style={{ border: '1px solid var(--ui-border)', flex: 1 }}
-              disabled={clampedPage <= 1}
-              onClick={() => jumpToSheet(clampedPage - 1)}
+              style={{ border: '1px solid var(--ui-border)', justifyContent: 'center', fontSize: 11.5 }}
+              onClick={() => onPrint(buildDesktopPrintOptions(false))}
+              title="Open native Windows print driver dialog"
             >
-              Prev
+              System Printer Preferences...
             </button>
-            <span style={{ fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-              {clampedPage} / {pages.length}
-            </span>
-            <button
-              type="button"
-              className="ui-btn"
-              style={{ border: '1px solid var(--ui-border)', flex: 1 }}
-              disabled={clampedPage >= pages.length}
-              onClick={() => jumpToSheet(clampedPage + 1)}
-            >
-              Next
-            </button>
+          )}
+
+          <div style={{ height: 1, background: 'var(--ui-border)' }} />
+
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)' }}>
+            Preview Layout
           </div>
 
           {/* View Spread Toggle */}
@@ -1341,7 +1456,7 @@ export const PdfStudioModal: React.FC<{
               lineHeight: 1.45,
             }}
           >
-            Inspect exact page breaks, headers, footers, and layout here before clicking <strong>Print Document...</strong> on Windows 11. Use <kbd>Ctrl</kbd>+Scroll to zoom.
+            Preview every paginated sheet before printing. Use the bottom bar to jump pages or <kbd>Ctrl</kbd>+Scroll to zoom.
           </div>
         </aside>
 

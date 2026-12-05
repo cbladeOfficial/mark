@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { getPageDimensionsPx } from '../styles/themes';
 import type { HeaderFooterConfig, PageConfig, PaginatedPage } from '../types/document';
 
@@ -28,78 +29,154 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
   pageIdPrefix = 'preview-page-',
 }) => {
   const dims = getPageDimensionsPx(pageConfig, header.enabled, footer.enabled);
+  const localScrollerRef = useRef<HTMLDivElement | null>(null);
+  const scrollerRef = containerRef ?? localScrollerRef;
+  const [trackedPage, setTrackedPage] = useState(1);
+  const [isScrolling, setIsScrolling] = useState(false);
+  const scrollHideTimerRef = useRef<number | null>(null);
+  const programmaticScrollUntilRef = useRef(0);
+
+  const totalPages = Math.max(1, pages.length);
+  const currentPage = Math.max(1, Math.min(totalPages, activePage ?? trackedPage));
+
+  useEffect(() => {
+    return () => {
+      if (scrollHideTimerRef.current) {
+        window.clearTimeout(scrollHideTimerRef.current);
+      }
+    };
+  }, []);
+
+  const detectVisiblePage = useCallback(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || pages.length === 0) return;
+
+    const scrollerRect = scroller.getBoundingClientRect();
+    const scanY = scrollerRect.top + scrollerRect.height * 0.4;
+    let closestPage = 1;
+    let bestDistance = Number.POSITIVE_INFINITY;
+
+    for (const p of pages) {
+      const el = document.getElementById(`${pageIdPrefix}${p.pageNumber}`);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top <= scanY && r.bottom >= scanY) {
+        closestPage = p.pageNumber;
+        bestDistance = 0;
+        break;
+      }
+      const center = (r.top + r.bottom) / 2;
+      const dist = Math.abs(center - scanY);
+      if (dist < bestDistance) {
+        bestDistance = dist;
+        closestPage = p.pageNumber;
+      }
+    }
+
+    setTrackedPage(closestPage);
+    if (closestPage !== activePage) {
+      onPageSelect?.(closestPage);
+    }
+  }, [scrollerRef, pages, pageIdPrefix, activePage, onPageSelect]);
+
+  const handleScroll = useCallback(() => {
+    setIsScrolling(true);
+    if (scrollHideTimerRef.current) {
+      window.clearTimeout(scrollHideTimerRef.current);
+    }
+    scrollHideTimerRef.current = window.setTimeout(() => {
+      setIsScrolling(false);
+    }, 1150);
+
+    if (Date.now() >= programmaticScrollUntilRef.current) {
+      detectVisiblePage();
+    }
+  }, [detectVisiblePage]);
+
+  const jumpToPage = useCallback(
+    (target: number) => {
+      const clamped = Math.max(1, Math.min(totalPages, target));
+      programmaticScrollUntilRef.current = Date.now() + 500;
+      setTrackedPage(clamped);
+      onPageSelect?.(clamped);
+      const el = document.getElementById(`${pageIdPrefix}${clamped}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [totalPages, onPageSelect, pageIdPrefix]
+  );
 
   return (
-    <div className="desk-scroller" ref={containerRef}>
+    <div className="paginated-viewport">
+      {/* Google Drive-style transient scroll page counter pill */}
       <div
-        style={
-          spreadMode === 'two-up'
-            ? {
-                display: 'flex',
-                flexDirection: 'row',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-                alignItems: 'flex-start',
-                gap: 24,
-              }
-            : {
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 20,
-              }
-        }
+        className={`paginated-scroll-badge no-print ${isScrolling ? 'visible' : ''}`}
+        aria-live="polite"
       >
-        {pages.map((page) => {
-          const scaledWidth = dims.widthPx * zoom;
-          const scaledHeight = dims.heightPx * zoom;
+        {currentPage} / {totalPages}
+      </div>
 
-          return (
-            <div
-              key={page.pageNumber}
-              id={`${pageIdPrefix}${page.pageNumber}`}
-              onClick={() => onPageSelect?.(page.pageNumber)}
-              style={{
-                width: scaledWidth,
-                height: scaledHeight,
-                position: 'relative',
-                flexShrink: 0,
-              }}
-            >
-              {/* Floating Page Tag */}
+      <div
+        className="desk-scroller"
+        ref={scrollerRef}
+        onScroll={handleScroll}
+        style={{ paddingBottom: 74 }}
+      >
+        <div
+          style={
+            spreadMode === 'two-up'
+              ? {
+                  display: 'flex',
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  alignItems: 'flex-start',
+                  gap: 24,
+                }
+              : {
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 20,
+                }
+          }
+        >
+          {pages.map((page) => {
+            const scaledWidth = dims.widthPx * zoom;
+            const scaledHeight = dims.heightPx * zoom;
+
+            return (
               <div
-                className="no-print"
+                key={page.pageNumber}
+                id={`${pageIdPrefix}${page.pageNumber}`}
+                onClick={() => onPageSelect?.(page.pageNumber)}
                 style={{
-                  position: 'absolute',
-                  top: -20,
-                  right: 2,
-                  fontSize: 10.5,
-                  fontWeight: 600,
-                  color: activePage === page.pageNumber ? 'var(--ui-primary)' : 'var(--ui-text-muted)',
+                  width: scaledWidth,
+                  height: scaledHeight,
+                  position: 'relative',
+                  flexShrink: 0,
                 }}
               >
-                Page {page.pageNumber} of {page.totalPages}
-              </div>
-
-              <div
-                className="doc-page-sheet"
-                style={{
-                  width: dims.widthPx,
-                  height: dims.heightPx,
-                  paddingTop: dims.marginTopPx,
-                  paddingRight: dims.marginRightPx,
-                  paddingBottom: dims.marginBottomPx,
-                  paddingLeft: dims.marginLeftPx,
-                  backgroundColor: pageConfig.pageBgColor,
-                  transform: `scale(${zoom})`,
-                  transformOrigin: 'top left',
-                  margin: 0,
-                  outline:
-                    activePage === page.pageNumber
-                      ? '2px solid var(--ui-primary)'
-                      : 'none',
-                }}
-              >
+                <div
+                  className="doc-page-sheet"
+                  style={{
+                    width: dims.widthPx,
+                    height: dims.heightPx,
+                    paddingTop: dims.marginTopPx,
+                    paddingRight: dims.marginRightPx,
+                    paddingBottom: dims.marginBottomPx,
+                    paddingLeft: dims.marginLeftPx,
+                    backgroundColor: pageConfig.pageBgColor,
+                    transform: `scale(${zoom})`,
+                    transformOrigin: 'top left',
+                    margin: 0,
+                    outline:
+                      currentPage === page.pageNumber && pages.length > 1
+                        ? '2px solid color-mix(in srgb, var(--ui-primary) 55%, transparent)'
+                        : 'none',
+                  }}
+                >
                 {page.headerHtml && (
                   <div
                     className="doc-page-header"
@@ -146,6 +223,58 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
             </div>
           );
         })}
+        </div>
+      </div>
+
+      {/* Floating Google-Drive-style Bottom Page Navigation Pill */}
+      <div
+        className="paginated-nav-pill no-print"
+        role="navigation"
+        aria-label="Page navigation"
+      >
+        <button
+          type="button"
+          className="paginated-nav-btn"
+          title="First Page"
+          aria-label="First Page"
+          disabled={currentPage <= 1}
+          onClick={() => jumpToPage(1)}
+        >
+          <ChevronsLeft size={15} strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          className="paginated-nav-btn"
+          title="Previous Page"
+          aria-label="Previous Page"
+          disabled={currentPage <= 1}
+          onClick={() => jumpToPage(currentPage - 1)}
+        >
+          <ChevronLeft size={15} strokeWidth={2} />
+        </button>
+        <span className="paginated-nav-label">
+          Page {currentPage} of {totalPages}
+        </span>
+        <button
+          type="button"
+          className="paginated-nav-btn"
+          title="Next Page"
+          aria-label="Next Page"
+          disabled={currentPage >= totalPages}
+          onClick={() => jumpToPage(currentPage + 1)}
+        >
+          <ChevronRight size={15} strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          className="paginated-nav-btn"
+          title="Last Page"
+          aria-label="Last Page"
+          disabled={currentPage >= totalPages}
+          onClick={() => jumpToPage(totalPages)}
+        >
+          <ChevronsRight size={15} strokeWidth={2} />
+        </button>
       </div>
     </div>
   );

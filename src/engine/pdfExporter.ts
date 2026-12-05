@@ -4,6 +4,22 @@ import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
+export interface DesktopPrinterInfo {
+  name: string;
+  displayName: string;
+  isDefault: boolean;
+  status?: number;
+}
+
+export interface DesktopPrintOptions {
+  silent?: boolean;
+  deviceName?: string;
+  copies?: number;
+  color?: boolean;
+  landscape?: boolean;
+  pageRanges?: { from: number; to: number }[];
+}
+
 declare global {
   interface Window {
     markDesktop?: {
@@ -11,7 +27,9 @@ declare global {
       platform?: string;
       company: string;
       appName: string;
-      print: () => Promise<{ ok: boolean; reason?: string }>;
+      getPrinters?: () => Promise<DesktopPrinterInfo[]>;
+      print: (opts?: DesktopPrintOptions) => Promise<{ ok: boolean; reason?: string }>;
+      openPdfPreview?: (title: string) => Promise<{ ok: boolean; filePath?: string; reason?: string }>;
       saveNativePdf: (title: string) => Promise<{ canceled: boolean; filePath?: string }>;
       getSystemFonts?: () => Promise<string[]>;
       getSpellcheckInfo?: () => Promise<{
@@ -109,13 +127,47 @@ function injectDynamicPrintPageRule(project: MarkProject): void {
   `;
 }
 
-export function printDocument(project: MarkProject): void {
+/**
+ * Parses 1-indexed user page ranges (e.g., "1-3, 5") into 0-indexed Electron print ranges.
+ */
+export function parsePageRangesZeroIndexed(raw: string, totalPages: number): { from: number; to: number }[] {
+  const maxPage = Math.max(1, totalPages);
+  const ranges: { from: number; to: number }[] = [];
+  for (const part of raw.split(',')) {
+    const clean = part.trim();
+    if (!clean) continue;
+    const match = clean.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!match) continue;
+    const a = Math.max(1, Math.min(maxPage, parseInt(match[1], 10)));
+    const b = match[2] ? Math.max(a, Math.min(maxPage, parseInt(match[2], 10))) : a;
+    ranges.push({ from: a - 1, to: b - 1 });
+  }
+  return ranges;
+}
+
+export async function printDocument(
+  project: MarkProject,
+  opts?: DesktopPrintOptions
+): Promise<{ ok: boolean; reason?: string }> {
   injectDynamicPrintPageRule(project);
   if (window.markDesktop?.isElectron) {
-    void window.markDesktop.print();
-    return;
+    return window.markDesktop.print({
+      silent: false,
+      landscape: project.pageConfig.orientation === 'landscape',
+      ...opts,
+    });
   }
   window.print();
+  return { ok: true };
+}
+
+export async function openSystemPdfPreview(project: MarkProject): Promise<boolean> {
+  injectDynamicPrintPageRule(project);
+  if (window.markDesktop?.openPdfPreview) {
+    const res = await window.markDesktop.openPdfPreview(project.title || 'document');
+    return Boolean(res?.ok);
+  }
+  return false;
 }
 
 export function downloadMarkdownFile(project: MarkProject): void {

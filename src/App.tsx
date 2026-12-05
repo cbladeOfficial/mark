@@ -34,7 +34,9 @@ import {
   downloadProjectJson,
   downloadStandaloneHtml,
   exportPagesToPdf,
+  openSystemPdfPreview,
   printDocument,
+  type DesktopPrintOptions,
 } from './engine/pdfExporter';
 import { TitleBar } from './components/TitleBar';
 import { Ribbon, type RibbonCommand } from './components/Ribbon';
@@ -375,12 +377,8 @@ export function App() {
       }
 
       // 3. App-wide Document & Dialog Shortcuts
-      if (lower === 'p' && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        if (activeProject) printDocument(activeProject);
-        return;
-      }
-      if (lower === 'p' && e.shiftKey && !e.altKey) {
+      // Print Studio / Print Preview (Ctrl+P / Ctrl+Shift+P)
+      if (lower === 'p' && !e.altKey) {
         e.preventDefault();
         setPdfStudioOpen(true);
         return;
@@ -856,7 +854,7 @@ export function App() {
         onToggleRuler={() => setShowRuler((v) => !v)}
         onToggleGuides={() => setShowFormattingGuides((v) => !v)}
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
-        onPrint={() => printDocument(activeProject)}
+        onPrint={() => setPdfStudioOpen(true)}
         onOpenDocs={openDocumentation}
         onOpenAbout={() => setAboutOpen(true)}
         zoom={zoom}
@@ -885,7 +883,7 @@ export function App() {
             onExportMd={() => downloadMarkdownFile(activeProject)}
             onInsertPageBreak={() => dispatchRibbonCommand({ type: 'pageBreak' })}
             onOpenPdfStudio={() => setPdfStudioOpen(true)}
-            onPrint={() => printDocument(activeProject)}
+            onPrint={() => setPdfStudioOpen(true)}
             onOpenThemeDrawer={() => setThemeDrawerOpen((v) => !v)}
             onOpenAbout={() => setAboutOpen(true)}
             qatItems={toolbarPrefs.qatItems}
@@ -952,7 +950,7 @@ export function App() {
         onOpenSpellcheck={() => setSpellcheckModalOpen(true)}
         zoom={zoom}
         onZoomChange={setZoom}
-        onPrint={() => printDocument(activeProject)}
+        onPrint={() => setPdfStudioOpen(true)}
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
         onOpenDocs={openDocumentation}
         activeFormats={activeFormats}
@@ -1120,7 +1118,7 @@ export function App() {
         onDeleteProject={handleDeleteProject}
         onImportFile={handleImportFile}
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
-        onPrint={() => printDocument(activeProject)}
+        onPrint={() => setPdfStudioOpen(true)}
         onExportMarkdown={() => downloadMarkdownFile(activeProject)}
         onExportHtml={() => downloadStandaloneHtml(activeProject, pagination.pages)}
         onExportProjectJson={() => downloadProjectJson(activeProject)}
@@ -1267,7 +1265,10 @@ export function App() {
           }))
         }
         onDownloadPdf={handleDownloadPdf}
-        onPrint={() => printDocument(activeProject)}
+        onPrint={(opts?: DesktopPrintOptions) => void printDocument(activeProject, opts)}
+        onOpenPdfPreview={async () => {
+          await openSystemPdfPreview(activeProject);
+        }}
         onBackToEdit={() => setViewMode('wysiwyg')}
         exportingProgress={exportingProgress}
       />
