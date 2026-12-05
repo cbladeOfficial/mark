@@ -1,0 +1,757 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import katex from 'katex';
+import type {
+  HeaderFooterConfig,
+  MarkProject,
+  PageConfig,
+  RibbonTab,
+  ToolbarPreferences,
+  UIThemeConfig,
+  ViewMode,
+} from './types/document';
+import { applyThemeToRoot } from './styles/themes';
+import {
+  createProject,
+  loadActiveProjectId,
+  loadProjects,
+  loadToolbarPrefs,
+  loadUITheme,
+  saveActiveProjectId,
+  saveProjects,
+  saveToolbarPrefs,
+  saveUITheme,
+  type DocumentTemplate,
+} from './storage/projectStore';
+import { paginateDocument, computeDocumentStats } from './engine/paginationEngine';
+import { htmlToMarkdown } from './engine/htmlToMarkdown';
+import {
+  downloadMarkdownFile,
+  downloadProjectJson,
+  downloadStandaloneHtml,
+  exportPagesToPdf,
+  printDocument,
+} from './engine/pdfExporter';
+import { TitleBar } from './components/TitleBar';
+import { Ribbon, type RibbonCommand } from './components/Ribbon';
+import { WysiwygEditor, type WysiwygHandle } from './components/WysiwygEditor';
+import { MarkdownEditor, type MarkdownHandle } from './components/MarkdownEditor';
+import { PaginatedViewer, PrintExportSheets } from './components/PaginatedViewer';
+import { OutlineSidebar } from './components/OutlineSidebar';
+import { FileBackstage } from './components/FileBackstage';
+import { StatusBar } from './components/StatusBar';
+import {
+  AboutModal,
+  CustomizeToolbarModal,
+  DesignThemeModal,
+  HeaderFooterModal,
+  ImageModal,
+  JsFieldModal,
+  LatexModal,
+  PdfStudioModal,
+  StockMediaModal,
+  StyledBoxModal,
+  TableModal,
+} from './components/Modals';
+
+export function App() {
+  const [projects, setProjects] = useState<MarkProject[]>(() => loadProjects());
+  const [activeId, setActiveId] = useState<string>(() => loadActiveProjectId(loadProjects()));
+  const [uiTheme, setUiTheme] = useState<UIThemeConfig>(() => loadUITheme());
+  const [toolbarPrefs, setToolbarPrefs] = useState<ToolbarPreferences>(() => loadToolbarPrefs());
+
+  const activeProject = useMemo(
+    () => projects.find((p) => p.id === activeId) || projects[0],
+    [projects, activeId]
+  );
+
+  // UI Navigation & Panels
+  const [viewMode, setViewMode] = useState<ViewMode>('wysiwyg');
+  const [ribbonTab, setRibbonTab] = useState<RibbonTab>('home');
+  const [ribbonCollapsed, setRibbonCollapsed] = useState(false);
+  const [showOutline, setShowOutline] = useState(true);
+  const [showRuler, setShowRuler] = useState(true);
+  const [showFormattingGuides, setShowFormattingGuides] = useState(false);
+  const [zoom, setZoom] = useState(0.95);
+  const [activePage, setActivePage] = useState(1);
+  const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
+
+  // Modals & Drawers
+  const [fileBackstageOpen, setFileBackstageOpen] = useState(false);
+  const [themeDrawerOpen, setThemeDrawerOpen] = useState(false);
+  const [pdfStudioOpen, setPdfStudioOpen] = useState(false);
+  const [exportingProgress, setExportingProgress] = useState<string | null>(null);
+  const [headerFooterOpen, setHeaderFooterOpen] = useState(false);
+  const [styledBoxOpen, setStyledBoxOpen] = useState(false);
+  const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [stockMediaOpen, setStockMediaOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [customizeToolbarOpen, setCustomizeToolbarOpen] = useState(false);
+
+  // LaTeX Modal state (supports both new insert and editing existing WYSIWYG chip)
+  const [latexModalState, setLatexModalState] = useState<{
+    open: boolean;
+    initialTex: string;
+    displayMode: boolean;
+    targetEl: HTMLElement | null;
+  }>({ open: false, initialTex: '', displayMode: true, targetEl: null });
+
+  // JS Field Modal state
+  const [jsFieldModalState, setJsFieldModalState] = useState<{
+    open: boolean;
+    initialExpr: string;
+    targetEl: HTMLElement | null;
+  }>({ open: false, initialExpr: 'page + " of " + totalPages', targetEl: null });
+
+  // Active WYSIWYG formatting indicator state
+  const [activeFormats, setActiveFormats] = useState({
+    bold: false,
+    italic: false,
+    underline: false,
+    strike: false,
+    align: 'left',
+    fontFamily: "'Newsreader', Georgia, serif",
+    fontSize: '11pt',
+  });
+
+  // Undo / Redo Stacks per session
+  const [undoStack, setUndoStack] = useState<string[]>([]);
+  const [redoStack, setRedoStack] = useState<string[]>([]);
+
+  const wysiwygRef = useRef<WysiwygHandle | null>(null);
+  const markdownRef = useRef<MarkdownHandle | null>(null);
+  const exportSheetsRef = useRef<HTMLDivElement | null>(null);
+  const previewScrollerRef = useRef<HTMLDivElement | null>(null);
+  const autoSaveTimerRef = useRef<number | null>(null);
+
+  // Apply UI Theme CSS variables to :root
+  useEffect(() => {
+    applyThemeToRoot(uiTheme);
+    saveUITheme(uiTheme);
+  }, [uiTheme]);
+
+  // Persist Toolbar & Ribbon Preferences
+  useEffect(() => {
+    saveToolbarPrefs(toolbarPrefs);
+  }, [toolbarPrefs]);
+
+  // Persist active project ID
+  useEffect(() => {
+    if (activeProject) {
+      saveActiveProjectId(activeProject.id);
+    }
+  }, [activeProject]);
+
+  // Auto-save projects to localStorage with brief "Saving..." feedback
+  const persistProjects = useCallback((nextProjects: MarkProject[]) => {
+    setSaveState('saving');
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+    }
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      saveProjects(nextProjects);
+      setSaveState('saved');
+    }, 260);
+  }, []);
+
+  const updateActiveProject = useCallback(
+    (updater: (prev: MarkProject) => MarkProject) => {
+      const targetId = activeProject?.id;
+      setProjects((prevList) => {
+        const nextList = prevList.map((p) =>
+          p.id === targetId
+            ? { ...updater(p), updatedAt: new Date().toISOString() }
+            : p
+        );
+        persistProjects(nextList);
+        return nextList;
+      });
+    },
+    [activeProject?.id, persistProjects]
+  );
+
+  const handleContentChange = useCallback(
+    (newContent: string, pushHistory = true) => {
+      if (!activeProject || newContent === activeProject.content) return;
+      if (pushHistory) {
+        setUndoStack((prev) => [...prev.slice(-49), activeProject.content]);
+        setRedoStack([]);
+      }
+      updateActiveProject((p) => ({ ...p, content: newContent }));
+    },
+    [activeProject, updateActiveProject]
+  );
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length === 0 || !activeProject) return;
+    const prevContent = undoStack[undoStack.length - 1];
+    setUndoStack((s) => s.slice(0, -1));
+    setRedoStack((s) => [...s, activeProject.content]);
+    updateActiveProject((p) => ({ ...p, content: prevContent }));
+  }, [undoStack, activeProject, updateActiveProject]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStack.length === 0 || !activeProject) return;
+    const nextContent = redoStack[redoStack.length - 1];
+    setRedoStack((s) => s.slice(0, -1));
+    setUndoStack((s) => [...s, activeProject.content]);
+    updateActiveProject((p) => ({ ...p, content: nextContent }));
+  }, [redoStack, activeProject, updateActiveProject]);
+
+  // Live Pagination Computation
+  const pagination = useMemo(() => {
+    if (!activeProject) {
+      return { pages: [], headings: [], words: 0 };
+    }
+    return paginateDocument(
+      activeProject.content,
+      activeProject.title,
+      activeProject.pageConfig,
+      activeProject.header,
+      activeProject.footer
+    );
+  }, [activeProject]);
+
+  const stats = useMemo(
+    () => computeDocumentStats(activeProject?.content || '', pagination.pages.length),
+    [activeProject?.content, pagination.pages.length]
+  );
+
+  const clampedActivePage = Math.min(activePage, Math.max(1, pagination.pages.length));
+
+  // Dispatch Ribbon Command to the currently active editor
+  const dispatchRibbonCommand = useCallback(
+    (cmd: RibbonCommand) => {
+      if (viewMode === 'wysiwyg') {
+        wysiwygRef.current?.applyCommand(cmd);
+      } else if (viewMode === 'markdown' || viewMode === 'split') {
+        markdownRef.current?.applyCommand(cmd);
+      } else {
+        // In Preview mode, switch to WYSIWYG if user triggers an editing command
+        setViewMode('wysiwyg');
+        requestAnimationFrame(() => wysiwygRef.current?.applyCommand(cmd));
+      }
+    },
+    [viewMode]
+  );
+
+  // Global Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+P, Ctrl+Enter for Page Break)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        if (activeProject) printDocument(activeProject);
+      } else if (mod && e.key === 'Enter') {
+        e.preventDefault();
+        dispatchRibbonCommand({ type: 'pageBreak' });
+      } else if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        // Only intercept if in markdown/preview or explicitly needed; in contentEditable let native or stack handle
+        if (viewMode === 'markdown' || viewMode === 'split') {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
+        if (viewMode === 'markdown' || viewMode === 'split') {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeProject, dispatchRibbonCommand, handleUndo, handleRedo, viewMode]);
+
+  const handleJumpToPage = (pageNum: number) => {
+    setActivePage(pageNum);
+    if (viewMode === 'wysiwyg') {
+      // Switch to paginated preview or scroll if needed
+      const el = document.getElementById(`preview-page-${pageNum}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      const el = document.getElementById(`preview-page-${pageNum}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleInsertLatex = (tex: string, displayMode: boolean) => {
+    const targetEl = latexModalState.targetEl;
+    if (targetEl) {
+      // Update existing chip inside WYSIWYG
+      targetEl.setAttribute('data-latex', tex);
+      targetEl.className = displayMode ? 'mark-latex-block' : 'mark-latex-inline';
+      try {
+        targetEl.innerHTML = katex.renderToString(tex, { displayMode, throwOnError: false, strict: false });
+      } catch {
+        targetEl.textContent = tex;
+      }
+      const root = targetEl.closest('.doc-content') as HTMLElement | null;
+      if (root) {
+        handleContentChange(htmlToMarkdown(root.innerHTML));
+      }
+      return;
+    }
+
+    if (viewMode === 'wysiwyg') {
+      const rendered = katex.renderToString(tex, { displayMode, throwOnError: false, strict: false });
+      const html = displayMode
+        ? `<div class="mark-latex-block" data-latex="${tex.replace(/"/g, '&quot;')}" contenteditable="false">${rendered}</div><p><br/></p>`
+        : `<span class="mark-latex-inline" data-latex="${tex.replace(/"/g, '&quot;')}" contenteditable="false">${rendered}</span>&nbsp;`;
+      wysiwygRef.current?.insertHtml(html);
+    } else {
+      const md = displayMode ? `\n$$\n${tex}\n$$\n` : `$${tex}$`;
+      markdownRef.current?.insertSnippet(md);
+    }
+  };
+
+  const handleInsertJsField = (expr: string) => {
+    const targetEl = jsFieldModalState.targetEl;
+    if (targetEl) {
+      targetEl.setAttribute('data-expr', expr);
+      targetEl.textContent = `{{${expr}}}`;
+      const root = targetEl.closest('.doc-content') as HTMLElement | null;
+      if (root) {
+        handleContentChange(htmlToMarkdown(root.innerHTML));
+      }
+      return;
+    }
+    dispatchRibbonCommand({ type: 'insertField', value: expr });
+  };
+
+  const handleInsertTable = (rows: number, cols: number) => {
+    if (viewMode === 'wysiwyg') {
+      const headerCells = Array.from({ length: cols }, (_, c) => `<th>Header ${c + 1}</th>`).join('');
+      const bodyRows = Array.from({ length: Math.max(1, rows - 1) }, () => {
+        const tds = Array.from({ length: cols }, () => `<td>Cell</td>`).join('');
+        return `<tr>${tds}</tr>`;
+      }).join('');
+      wysiwygRef.current?.insertHtml(
+        `<table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table><p><br/></p>`
+      );
+    } else {
+      const header = `| ${Array.from({ length: cols }, (_, c) => `Header ${c + 1}`).join(' | ')} |`;
+      const sep = `| ${Array.from({ length: cols }, () => '---').join(' | ')} |`;
+      const body = Array.from({ length: Math.max(1, rows - 1) }, () =>
+        `| ${Array.from({ length: cols }, () => 'Cell').join(' | ')} |`
+      ).join('\n');
+      markdownRef.current?.insertSnippet(`\n${header}\n${sep}\n${body}\n\n`);
+    }
+  };
+
+  const handleInsertImage = (src: string, alt: string, align: string, width: string, caption?: string) => {
+    const imgTag = `<img src="${src}" alt="${alt}" width="${width}" />`;
+    const html = caption
+      ? `<figure align="${align}">${imgTag}<figcaption>${caption}</figcaption></figure>`
+      : `<div align="${align}">${imgTag}</div>`;
+    if (viewMode === 'wysiwyg') {
+      wysiwygRef.current?.insertHtml(`${html}<p><br/></p>`);
+    } else {
+      markdownRef.current?.insertSnippet(`\n${html}\n`);
+    }
+  };
+
+  const handleInsertSvgMarkup = (svgHtml: string, align: string, caption?: string) => {
+    const html = caption
+      ? `<figure align="${align}">${svgHtml}<figcaption>${caption}</figcaption></figure>`
+      : `<div align="${align}">${svgHtml}</div>`;
+    if (viewMode === 'wysiwyg') {
+      wysiwygRef.current?.insertHtml(`${html}<p><br/></p>`);
+    } else {
+      markdownRef.current?.insertSnippet(`\n${html}\n`);
+    }
+  };
+
+  const handleImportFile = async (file: File) => {
+    const text = await file.text();
+    if (file.name.endsWith('.json')) {
+      try {
+        const parsed = JSON.parse(text) as MarkProject;
+        if (parsed && typeof parsed.content === 'string') {
+          const imported: MarkProject = {
+            ...createProject(parsed.title || file.name.replace(/\.json$/i, ''), parsed.content),
+            pageConfig: parsed.pageConfig || activeProject.pageConfig,
+            header: parsed.header || activeProject.header,
+            footer: parsed.footer || activeProject.footer,
+          };
+          const next = [imported, ...projects];
+          setProjects(next);
+          saveProjects(next);
+          setActiveId(imported.id);
+          return;
+        }
+      } catch {
+        // fallback to text import
+      }
+    }
+    const cleanTitle = file.name.replace(/\.(md|markdown|txt|html|htm)$/i, '');
+    const imported = createProject(cleanTitle, text);
+    const next = [imported, ...projects];
+    setProjects(next);
+    saveProjects(next);
+    setActiveId(imported.id);
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!exportSheetsRef.current || !activeProject) return;
+    try {
+      setExportingProgress('Preparing PDF...');
+      await exportPagesToPdf(exportSheetsRef.current, activeProject, (cur, total) => {
+        setExportingProgress(`Rendering ${cur}/${total}...`);
+      });
+    } finally {
+      setExportingProgress(null);
+    }
+  };
+
+  const handleCreateFromTemplate = (tpl: DocumentTemplate) => {
+    const created = createProject(tpl.name, tpl.content);
+    const next = [created, ...projects];
+    setProjects(next);
+    saveProjects(next);
+    setActiveId(created.id);
+    setUndoStack([]);
+    setRedoStack([]);
+  };
+
+  const handleDuplicateProject = (proj: MarkProject) => {
+    const copy: MarkProject = {
+      ...proj,
+      id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      title: `${proj.title} (Copy)`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const next = [copy, ...projects];
+    setProjects(next);
+    saveProjects(next);
+    setActiveId(copy.id);
+  };
+
+  const handleDeleteProject = (id: string) => {
+    if (projects.length <= 1) return;
+    const next = projects.filter((p) => p.id !== id);
+    setProjects(next);
+    saveProjects(next);
+    if (activeId === id) {
+      setActiveId(next[0].id);
+    }
+  };
+
+  if (!activeProject) return null;
+
+  return (
+    <div className="app-shell">
+      {/* Merged Green Header + MS Word Ribbon */}
+      <Ribbon
+        headerBar={
+          <TitleBar
+            title={activeProject.title}
+            onTitleChange={(t) => updateActiveProject((p) => ({ ...p, title: t }))}
+            saveState={saveState}
+            lastSavedAt={activeProject.updatedAt}
+            canUndo={undoStack.length > 0}
+            canRedo={redoStack.length > 0}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+            showOutline={showOutline}
+            onToggleOutline={() => setShowOutline((v) => !v)}
+            onNewBlankDoc={() =>
+              handleCreateFromTemplate({ id: 'blank', name: 'Untitled Document', description: '', content: '' })
+            }
+            onExportMd={() => downloadMarkdownFile(activeProject)}
+            onInsertPageBreak={() => dispatchRibbonCommand({ type: 'pageBreak' })}
+            onOpenPdfStudio={() => setPdfStudioOpen(true)}
+            onPrint={() => printDocument(activeProject)}
+            onOpenThemeDrawer={() => setThemeDrawerOpen((v) => !v)}
+            onOpenAbout={() => setAboutOpen(true)}
+            qatItems={toolbarPrefs.qatItems}
+            onOpenCustomizeToolbar={() => setCustomizeToolbarOpen(true)}
+          />
+        }
+        activeTab={ribbonTab}
+        onTabChange={setRibbonTab}
+        visibleTabs={toolbarPrefs.visibleTabs}
+        onOpenCustomizeToolbar={() => setCustomizeToolbarOpen(true)}
+        collapsed={ribbonCollapsed}
+        onToggleCollapse={() => setRibbonCollapsed((v) => !v)}
+        onOpenFileBackstage={() => setFileBackstageOpen(true)}
+        onCommand={dispatchRibbonCommand}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        pageConfig={activeProject.pageConfig}
+        onPageConfigChange={(patch: Partial<PageConfig>) =>
+          updateActiveProject((p) => ({
+            ...p,
+            pageConfig: { ...p.pageConfig, ...patch },
+          }))
+        }
+        header={activeProject.header}
+        footer={activeProject.footer}
+        onOpenHeaderFooterModal={() => setHeaderFooterOpen(true)}
+        onOpenLatexModal={(displayMode) =>
+          setLatexModalState({
+            open: true,
+            initialTex: '',
+            displayMode,
+            targetEl: null,
+          })
+        }
+        onOpenStyledBoxModal={() => setStyledBoxOpen(true)}
+        onOpenTableModal={() => setTableModalOpen(true)}
+        onOpenJsFieldModal={() =>
+          setJsFieldModalState({
+            open: true,
+            initialExpr: 'page + " of " + totalPages',
+            targetEl: null,
+          })
+        }
+        onOpenImageModal={() => setImageModalOpen(true)}
+        onOpenStockMediaModal={() => setStockMediaOpen(true)}
+        onOpenThemeDialog={() => setThemeDrawerOpen(true)}
+        uiTheme={uiTheme}
+        showRuler={showRuler}
+        onToggleRuler={() => setShowRuler((v) => !v)}
+        showOutline={showOutline}
+        onToggleOutline={() => setShowOutline((v) => !v)}
+        showFormattingGuides={showFormattingGuides}
+        onToggleFormattingGuides={() => setShowFormattingGuides((v) => !v)}
+        zoom={zoom}
+        onZoomChange={setZoom}
+        onPrint={() => printDocument(activeProject)}
+        onOpenPdfStudio={() => setPdfStudioOpen(true)}
+        activeFormats={activeFormats}
+      />
+
+      {/* Main Workspace */}
+      <main className="workspace-main no-print">
+        {showOutline && (
+          <OutlineSidebar
+            headings={pagination.headings}
+            pages={pagination.pages}
+            activePage={clampedActivePage}
+            onJumpToPage={(pageNum) => {
+              if (viewMode === 'wysiwyg' || viewMode === 'markdown') {
+                setViewMode('split');
+                setTimeout(() => handleJumpToPage(pageNum), 60);
+              } else {
+                handleJumpToPage(pageNum);
+              }
+            }}
+          />
+        )}
+
+        <div className="editor-pane">
+          {viewMode === 'wysiwyg' && (
+            <WysiwygEditor
+              ref={wysiwygRef}
+              rawContent={activeProject.content}
+              onChange={(md) => handleContentChange(md)}
+              title={activeProject.title}
+              pageConfig={activeProject.pageConfig}
+              header={activeProject.header}
+              footer={activeProject.footer}
+              totalPages={pagination.pages.length}
+              wordCount={stats.words}
+              zoom={zoom}
+              showRuler={showRuler}
+              showFormattingGuides={showFormattingGuides}
+              onActiveFormatsChange={setActiveFormats}
+              onEditLatexChip={(el, initialTex, displayMode) =>
+                setLatexModalState({ open: true, initialTex, displayMode, targetEl: el })
+              }
+              onEditFieldChip={(el, initialExpr) =>
+                setJsFieldModalState({ open: true, initialExpr, targetEl: el })
+              }
+            />
+          )}
+
+          {viewMode === 'markdown' && (
+            <MarkdownEditor
+              ref={markdownRef}
+              value={activeProject.content}
+              onChange={(md) => handleContentChange(md)}
+            />
+          )}
+
+          {viewMode === 'split' && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', flex: 1, minHeight: 0 }}>
+              <MarkdownEditor
+                ref={markdownRef}
+                value={activeProject.content}
+                onChange={(md) => handleContentChange(md)}
+              />
+              <PaginatedViewer
+                pages={pagination.pages}
+                pageConfig={activeProject.pageConfig}
+                header={activeProject.header}
+                footer={activeProject.footer}
+                zoom={Math.min(zoom, showOutline ? 0.56 : 0.72)}
+                activePage={clampedActivePage}
+                onPageSelect={setActivePage}
+                containerRef={previewScrollerRef}
+              />
+            </div>
+          )}
+
+          {viewMode === 'preview' && (
+            <PaginatedViewer
+              pages={pagination.pages}
+              pageConfig={activeProject.pageConfig}
+              header={activeProject.header}
+              footer={activeProject.footer}
+              zoom={zoom}
+              activePage={clampedActivePage}
+              onPageSelect={setActivePage}
+              containerRef={previewScrollerRef}
+            />
+          )}
+        </div>
+      </main>
+
+      {/* Bottom Status Bar */}
+      <StatusBar
+        currentPage={clampedActivePage}
+        totalPages={pagination.pages.length}
+        words={stats.words}
+        characters={stats.characters}
+        readingTimeMin={stats.readingTimeMin}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        zoom={zoom}
+        onZoomChange={setZoom}
+      />
+
+      {/* Hidden 1:1 Print & PDF Export Sheets */}
+      <PrintExportSheets
+        pages={pagination.pages}
+        pageConfig={activeProject.pageConfig}
+        header={activeProject.header}
+        footer={activeProject.footer}
+        exportRef={exportSheetsRef}
+      />
+
+      {/* Backstage File & Project Hub */}
+      <FileBackstage
+        open={fileBackstageOpen}
+        onClose={() => setFileBackstageOpen(false)}
+        projects={projects}
+        activeProject={activeProject}
+        onSelectProject={(id) => {
+          setActiveId(id);
+          setUndoStack([]);
+          setRedoStack([]);
+        }}
+        onCreateFromTemplate={handleCreateFromTemplate}
+        onDuplicateProject={handleDuplicateProject}
+        onDeleteProject={handleDeleteProject}
+        onImportFile={handleImportFile}
+        onOpenPdfStudio={() => setPdfStudioOpen(true)}
+        onPrint={() => printDocument(activeProject)}
+        onExportMarkdown={() => downloadMarkdownFile(activeProject)}
+        onExportHtml={() => downloadStandaloneHtml(activeProject, pagination.pages)}
+        onExportProjectJson={() => downloadProjectJson(activeProject)}
+        onOpenAbout={() => setAboutOpen(true)}
+      />
+
+      {/* Studio Modals & Customizers */}
+      <LatexModal
+        open={latexModalState.open}
+        initialTex={latexModalState.initialTex}
+        initialDisplayMode={latexModalState.displayMode}
+        onClose={() => setLatexModalState((s) => ({ ...s, open: false, targetEl: null }))}
+        onInsert={handleInsertLatex}
+      />
+
+      <StyledBoxModal
+        open={styledBoxOpen}
+        onClose={() => setStyledBoxOpen(false)}
+        onInsertHtml={(html) => dispatchRibbonCommand({ type: 'insertHtml', value: html })}
+      />
+
+      <TableModal
+        open={tableModalOpen}
+        onClose={() => setTableModalOpen(false)}
+        onInsertTable={handleInsertTable}
+      />
+
+      <ImageModal
+        open={imageModalOpen}
+        onClose={() => setImageModalOpen(false)}
+        onInsertImage={handleInsertImage}
+        onInsertSvgMarkup={handleInsertSvgMarkup}
+      />
+
+      <StockMediaModal
+        open={stockMediaOpen}
+        defaultAccent={uiTheme.primary}
+        defaultSecondary={uiTheme.secondary}
+        onClose={() => setStockMediaOpen(false)}
+        onInsertImage={handleInsertImage}
+        onInsertSvgMarkup={handleInsertSvgMarkup}
+      />
+
+      <AboutModal
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+      />
+
+      <CustomizeToolbarModal
+        open={customizeToolbarOpen}
+        prefs={toolbarPrefs}
+        onChange={setToolbarPrefs}
+        onClose={() => setCustomizeToolbarOpen(false)}
+      />
+
+      <JsFieldModal
+        open={jsFieldModalState.open}
+        initialExpr={jsFieldModalState.initialExpr}
+        totalPages={pagination.pages.length}
+        title={activeProject.title}
+        wordCount={stats.words}
+        onClose={() => setJsFieldModalState((s) => ({ ...s, open: false, targetEl: null }))}
+        onInsertExpr={handleInsertJsField}
+      />
+
+      <HeaderFooterModal
+        open={headerFooterOpen}
+        header={activeProject.header}
+        footer={activeProject.footer}
+        onClose={() => setHeaderFooterOpen(false)}
+        onSave={(header: HeaderFooterConfig, footer: HeaderFooterConfig) =>
+          updateActiveProject((p) => ({ ...p, header, footer }))
+        }
+      />
+
+      <DesignThemeModal
+        open={themeDrawerOpen}
+        theme={uiTheme}
+        pageConfig={activeProject.pageConfig}
+        onChangeTheme={setUiTheme}
+        onChangePageConfig={(patch: Partial<PageConfig>) =>
+          updateActiveProject((p) => ({
+            ...p,
+            pageConfig: { ...p.pageConfig, ...patch },
+          }))
+        }
+        onClose={() => setThemeDrawerOpen(false)}
+      />
+
+      <PdfStudioModal
+        open={pdfStudioOpen}
+        onClose={() => setPdfStudioOpen(false)}
+        pages={pagination.pages}
+        pageConfig={activeProject.pageConfig}
+        header={activeProject.header}
+        footer={activeProject.footer}
+        onDownloadPdf={handleDownloadPdf}
+        onPrint={() => printDocument(activeProject)}
+        onBackToEdit={() => setViewMode('wysiwyg')}
+        exportingProgress={exportingProgress}
+      />
+    </div>
+  );
+}
+
+export default App;

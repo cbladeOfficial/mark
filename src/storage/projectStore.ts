@@ -1,0 +1,302 @@
+import type { MarkProject, UIThemeConfig, PageConfig, HeaderFooterConfig, ToolbarPreferences } from '../types/document';
+import { THEME_PRESETS } from '../styles/themes';
+
+const PROJECTS_KEY = 'mark_projects_v3';
+const ACTIVE_ID_KEY = 'mark_active_project_v3';
+const THEME_KEY = 'mark_ui_theme_v2';
+const TOOLBAR_PREFS_KEY = 'mark_toolbar_prefs_v1';
+
+export const DEFAULT_TOOLBAR_PREFS: ToolbarPreferences = {
+  qatItems: ['outline', 'undo', 'redo', 'print', 'pdf'],
+  visibleTabs: ['home', 'insert', 'layout', 'view'],
+};
+
+export const DEFAULT_PAGE_CONFIG: PageConfig = {
+  size: 'A4',
+  orientation: 'portrait',
+  marginPreset: 'normal',
+  margins: { top: 22, right: 22, bottom: 22, left: 22 },
+  pageBgColor: '#FFFFFF',
+  defaultFontFamily: "'Newsreader', Georgia, serif",
+  defaultFontSizePt: 11,
+  lineHeight: 1.55,
+};
+
+export const DEFAULT_HEADER: HeaderFooterConfig = {
+  enabled: true,
+  left: '{{title}}',
+  center: '',
+  right: '{{date}}',
+  showOnFirstPage: false,
+  fontSizePt: 9,
+  color: '#6B7280',
+  showBorder: true,
+};
+
+export const DEFAULT_FOOTER: HeaderFooterConfig = {
+  enabled: true,
+  left: 'Mark Document',
+  center: '',
+  right: 'Page {{page}} of {{totalPages}}',
+  showOnFirstPage: true,
+  fontSizePt: 9,
+  color: '#6B7280',
+  showBorder: true,
+};
+
+const SAMPLE_BRIEF_CONTENT = String.raw`<div align="center" bgcolor="#F5F2EB" border-color="#14532D" border-radius="12px" padding="16px">
+  <font family="Georgia" size="20pt" style="bold" color="#14532D">Applied Systems &amp; Mathematical Modeling</font>
+  <p align="center"><font family="Arial" size="11pt" style="italic" color="#5C584F">Quarterly Technical Monograph · Edition {{year}}</font></p>
+  <p align="center"><font family="Arial" size="10pt" style="bold" color="#B45309">Viewing Page {{page}} of {{totalPages}} · {{wordCount}} Words</font></p>
+</div>
+
+## Executive Overview
+
+Welcome to **Mark**, a paginated Word-style Markdown and rich HTML studio. Edit directly in **WYSIWYG Mode** using the Ribbon above, paste raw markup in **Markdown Mode**, or inspect live sheets side-by-side in **Split View**.
+
+<div bgcolor="#ECFDF5" border-color="#10B981" border-radius="10px" padding="12px">
+  <font family="Arial" size="10.5pt" style="bold" color="#065F46">Key Supported Capabilities</font><br/>
+  HTML alignment tags like <code>&lt;div align="center"&gt;</code> and <code>&lt;p align="center"&gt;</code>, rich <code>&lt;font family="arial" size="18pt" style="bold"&gt;</code> styling, inline CSS attributes (<code>bgcolor</code>, <code>border-color</code>, <code>border-radius</code>), full KaTeX math, explicit page breaks, and dynamic JS counters like <code>{{page}}</code> and <code>{{totalPages}}</code>.
+</div>
+
+### Typography & Inline Formatting
+
+<p align="center">
+  <font family="arial" size="18pt" style="bold underline" color="#7F1D1D">Custom Arial 18pt Bold Underline Callout</font>
+</p>
+
+### Mathematical Formulation (Full LaTeX)
+
+Inline expressions such as $E = mc^2$ and $\nabla \cdot \mathbf{E} = \frac{\rho}{\varepsilon_0}$ flow naturally within prose. Display equations center cleanly with KaTeX:
+
+$$
+\mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^{N} \left[ y_i \log(\hat{y}_i) + (1 - y_i)\log(1 - \hat{y}_i) \right] + \frac{\lambda}{2}\|\theta\|_2^2
+$$
+
+$$
+\mathbf{A}\mathbf{x} = \begin{bmatrix} a_{11} & a_{12} \\ a_{21} & a_{22} \end{bmatrix} \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} = \begin{bmatrix} b_1 \\ b_2 \end{bmatrix}
+$$
+
+<!-- pagebreak -->
+
+## Page Two: Specifications & Structured Data
+
+Notice how the manual page break above moved this section cleanly onto **Page {{page}} of {{totalPages}}**, while the header and footer automatically track every page.
+
+### Benchmark Comparison Table
+
+| Engine Component | Rendering Target | Dynamic Pagination | Export Fidelity |
+| :--- | :---: | :---: | :---: |
+| Markdown + GFM | HTML5 DOM | Automatic Overflow | Vector Print & PDF |
+| Legacy &amp; Rich HTML | Normalized CSS | Preserved Containers | Exact Border &amp; Radius |
+| LaTeX Equations | KaTeX MathML/HTML | Block-Safe Wrapping | High-DPI &amp; Vector |
+| JS Page Expressions | Sandboxed Parser | Real-time Resolution | Accurate Page Counts |
+
+### Implementation Checklist
+
+- [x] Ribbon toolbar modeled after desktop word processors
+- [x] Bidirectional WYSIWYG canvas and paste-ready Markdown source editor
+- [x] Custom UI theme engine with live color &amp; radius controls
+- [ ] Export final review copy as PDF or print directly from the app
+
+### Code Sample
+
+~~~typescript
+export function formatPageIndicator(page: number, totalPages: number): string {
+  return "Sheet " + page + " of " + totalPages;
+}
+~~~
+
+<div align="right" bgcolor="#FEF3C7" border-color="#D97706" border-radius="8px" padding="12px">
+  <font family="Georgia" size="10pt" style="italic" color="#92400E">End of Section · Dynamic JS Evaluation: {{getPageNumber() === getTotalPages() ? "Final Page Reached" : "Continued on next page"}} ({{page}}/{{totalPages}})</font>
+</div>
+`;
+
+const SAMPLE_PROPOSAL_CONTENT = String.raw`<div align="center">
+  <font family="Georgia" size="20pt" style="bold" color="#1E4D40">Product Architecture Proposal</font>
+  <p align="center"><font family="Arial" size="11pt" color="#4C6158">Prepared automatically in Mark · Page {{page}} of {{totalPages}}</font></p>
+</div>
+
+---
+
+## 1. Purpose & Scope
+
+This second saved project demonstrates multi-project auto-saving. Every edit you make in **WYSIWYG**, **Split**, or **Markdown** mode is saved automatically so you can switch projects anytime without losing work.
+
+<div bgcolor="#F1F5F9" border-color="#475569" border-radius="8px" padding="14px">
+  <strong>Tip:</strong> Click <strong>Theme</strong> in the Title Bar (or <strong>Design &amp; Theme</strong> in View/Layout) to open the Design &amp; Theme dialog and customize every color, corner radius, and font in real time.
+</div>
+
+## 2. Quantitative Throughput Model
+
+Let $\lambda$ denote arrival rate and $\mu$ denote service capacity. Under steady-state conditions ($\rho = \lambda / \mu < 1$), expected queue latency satisfies:
+
+$$
+W = \frac{1}{\mu - \lambda}, \qquad L_q = \frac{\rho^2}{1 - \rho}
+$$
+`;
+
+export interface DocumentTemplate {
+  id: string;
+  name: string;
+  description: string;
+  content: string;
+}
+
+export const DOCUMENT_TEMPLATES: DocumentTemplate[] = [
+  {
+    id: 'blank',
+    name: 'Blank Document',
+    description: 'Clean paginated sheet ready for writing or pasting Markdown.',
+    content: '',
+  },
+  {
+    id: 'academic',
+    name: 'Academic LaTeX Paper',
+    description: 'Two-page paper layout with abstract box, equations, and page numbers.',
+    content: `<div align="center">
+  <font family="Georgia" size="20pt" style="bold">Title of Your Research Paper</font>
+  <p align="center"><font family="Georgia" size="11pt" style="italic" color="#555555">Author Name · Department of Computer Science</font></p>
+</div>
+
+<div bgcolor="#F8FAFC" border-color="#94A3B8" border-radius="6px" padding="14px">
+  <strong>Abstract:</strong> Summarize your core hypothesis, methodology, and empirical findings in one concise paragraph.
+</div>
+
+## 1. Introduction
+
+Introduce the problem statement and theoretical background. Inline notation like $\\alpha + \\beta = \\gamma$ renders natively.
+
+## 2. Mathematical Formulation
+
+$$
+\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx = \\sqrt{\\pi}
+$$
+
+<!-- pagebreak -->
+
+## 3. Experimental Results
+
+Document page {{page}} of {{totalPages}} begins cleanly after the explicit page break.
+
+| Trial | Baseline | Proposed | Delta |
+| :--- | :---: | :---: | :---: |
+| Run A | 84.2% | 91.6% | +7.4% |
+| Run B | 79.5% | 88.9% | +9.4% |
+`,
+  },
+  {
+    id: 'styled-brief',
+    name: 'Styled Technical Monograph',
+    description: 'Uses custom <font>, align, bgcolor, border-color, border-radius, and KaTeX.',
+    content: SAMPLE_BRIEF_CONTENT,
+  },
+  {
+    id: 'proposal',
+    name: 'Product Architecture Proposal',
+    description: 'Structured proposal layout with callout box and throughput model.',
+    content: SAMPLE_PROPOSAL_CONTENT,
+  },
+];
+
+export function createProject(title: string, content: string): MarkProject {
+  const now = new Date().toISOString();
+  return {
+    id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    title,
+    content,
+    createdAt: now,
+    updatedAt: now,
+    pageConfig: { ...DEFAULT_PAGE_CONFIG, margins: { ...DEFAULT_PAGE_CONFIG.margins } },
+    header: { ...DEFAULT_HEADER },
+    footer: { ...DEFAULT_FOOTER },
+  };
+}
+
+export function loadProjects(): MarkProject[] {
+  try {
+    const raw = localStorage.getItem(PROJECTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as MarkProject[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+    // fall back to blank default
+  }
+  const seeded = [createProject('Untitled Document', '')];
+  saveProjects(seeded);
+  return seeded;
+}
+
+export function loadToolbarPrefs(): ToolbarPreferences {
+  try {
+    const raw = localStorage.getItem(TOOLBAR_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as ToolbarPreferences;
+      if (Array.isArray(parsed.qatItems) && Array.isArray(parsed.visibleTabs)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_TOOLBAR_PREFS;
+}
+
+export function saveToolbarPrefs(prefs: ToolbarPreferences): void {
+  try {
+    localStorage.setItem(TOOLBAR_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+export function saveProjects(projects: MarkProject[]): void {
+  try {
+    localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+  } catch {
+    // ignore storage quota errors gracefully
+  }
+}
+
+export function loadActiveProjectId(projects: MarkProject[]): string {
+  try {
+    const saved = localStorage.getItem(ACTIVE_ID_KEY);
+    if (saved && projects.some((p) => p.id === saved)) {
+      return saved;
+    }
+  } catch {
+    // ignore
+  }
+  return projects[0]?.id || '';
+}
+
+export function saveActiveProjectId(id: string): void {
+  try {
+    localStorage.setItem(ACTIVE_ID_KEY, id);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadUITheme(): UIThemeConfig {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw) {
+      return JSON.parse(raw) as UIThemeConfig;
+    }
+  } catch {
+    // ignore
+  }
+  return THEME_PRESETS[0];
+}
+
+export function saveUITheme(theme: UIThemeConfig): void {
+  try {
+    localStorage.setItem(THEME_KEY, JSON.stringify(theme));
+  } catch {
+    // ignore
+  }
+}

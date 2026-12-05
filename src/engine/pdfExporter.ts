@@ -1,0 +1,196 @@
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import type { MarkProject, PaginatedPage } from '../types/document';
+import { getPageDimensionsPx } from '../styles/themes';
+
+declare global {
+  interface Window {
+    markDesktop?: {
+      isElectron: boolean;
+      company: string;
+      appName: string;
+      print: () => Promise<{ ok: boolean; reason?: string }>;
+      saveNativePdf: (title: string) => Promise<{ canceled: boolean; filePath?: string }>;
+    };
+  }
+}
+
+export async function exportPagesToPdf(
+  containerEl: HTMLElement,
+  project: MarkProject,
+  onProgress?: (current: number, total: number) => void
+): Promise<void> {
+  // In Electron Desktop App, offer native crisp vector PDF via Chromium printToPDF if available
+  if (window.markDesktop?.isElectron) {
+    injectDynamicPrintPageRule(project);
+    const res = await window.markDesktop.saveNativePdf(project.title || 'document');
+    if (!res.canceled) return;
+    return;
+  }
+
+  const sheets = Array.from(containerEl.querySelectorAll<HTMLElement>('.doc-page-sheet'));
+  if (sheets.length === 0) {
+    throw new Error('No pages available to export.');
+  }
+
+  const dims = getPageDimensionsPx(project.pageConfig, project.header.enabled, project.footer.enabled);
+  const orientation = project.pageConfig.orientation === 'landscape' ? 'landscape' : 'portrait';
+
+  const pdf = new jsPDF({
+    orientation,
+    unit: 'mm',
+    format: [dims.widthMm, dims.heightMm],
+    compress: true,
+  });
+
+  for (let i = 0; i < sheets.length; i++) {
+    onProgress?.(i + 1, sheets.length);
+    const sheet = sheets[i];
+
+    const canvas = await html2canvas(sheet, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: project.pageConfig.pageBgColor || '#FFFFFF',
+      logging: false,
+      windowWidth: dims.widthPx,
+      windowHeight: dims.heightPx,
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    if (i > 0) {
+      pdf.addPage([dims.widthMm, dims.heightMm], orientation);
+    }
+    pdf.addImage(imgData, 'PNG', 0, 0, dims.widthMm, dims.heightMm, undefined, 'FAST');
+  }
+
+  const safeName = sanitizeFilename(project.title || 'document');
+  pdf.save(`${safeName}.pdf`);
+}
+
+function injectDynamicPrintPageRule(project: MarkProject): void {
+  const dims = getPageDimensionsPx(project.pageConfig, project.header.enabled, project.footer.enabled);
+  let styleTag = document.getElementById('mark-dynamic-print-style') as HTMLStyleElement | null;
+  if (!styleTag) {
+    styleTag = document.createElement('style');
+    styleTag.id = 'mark-dynamic-print-style';
+    document.head.appendChild(styleTag);
+  }
+  styleTag.textContent = `
+    @page {
+      size: ${dims.widthMm}mm ${dims.heightMm}mm;
+      margin: 0;
+    }
+  `;
+}
+
+export function printDocument(project: MarkProject): void {
+  injectDynamicPrintPageRule(project);
+  if (window.markDesktop?.isElectron) {
+    void window.markDesktop.print();
+    return;
+  }
+  window.print();
+}
+
+export function downloadMarkdownFile(project: MarkProject): void {
+  const blob = new Blob([project.content], { type: 'text/markdown;charset=utf-8' });
+  triggerDownload(blob, `${sanitizeFilename(project.title)}.md`);
+}
+
+export function downloadProjectJson(project: MarkProject): void {
+  const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json;charset=utf-8' });
+  triggerDownload(blob, `${sanitizeFilename(project.title)}.markproj.json`);
+}
+
+export function downloadStandaloneHtml(project: MarkProject, pages: PaginatedPage[]): void {
+  const dims = getPageDimensionsPx(project.pageConfig, project.header.enabled, project.footer.enabled);
+  const pagesHtml = pages
+    .map((p) => {
+      const headerBlock = p.headerHtml
+        ? `<div class="page-header"><span>${escapeHtml(p.headerHtml.left)}</span><span style="text-align:center">${escapeHtml(p.headerHtml.center)}</span><span style="text-align:right">${escapeHtml(p.headerHtml.right)}</span></div>`
+        : '';
+      const footerBlock = p.footerHtml
+        ? `<div class="page-footer"><span>${escapeHtml(p.footerHtml.left)}</span><span style="text-align:center">${escapeHtml(p.footerHtml.center)}</span><span style="text-align:right">${escapeHtml(p.footerHtml.right)}</span></div>`
+        : '';
+
+      return `
+      <section class="sheet">
+        ${headerBlock}
+        <div class="doc-content page-body">${p.html}</div>
+        ${footerBlock}
+      </section>`;
+    })
+    .join('\n');
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(project.title)}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" />
+  <style>
+    @page { size: ${dims.widthMm}mm ${dims.heightMm}mm; margin: 0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; background: #e5e1d8; font-family: ${project.pageConfig.defaultFontFamily}; }
+    .sheet {
+      width: ${dims.widthMm}mm;
+      height: ${dims.heightMm}mm;
+      margin: 0 auto 24px;
+      padding: ${project.pageConfig.margins.top}mm ${project.pageConfig.margins.right}mm ${project.pageConfig.margins.bottom}mm ${project.pageConfig.margins.left}mm;
+      background: ${project.pageConfig.pageBgColor};
+      color: #1A1A1A;
+      font-size: ${project.pageConfig.defaultFontSizePt}pt;
+      line-height: ${project.pageConfig.lineHeight};
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+      overflow: hidden;
+      page-break-after: always;
+    }
+    .page-header, .page-footer {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; font-size: 9pt; color: #6B7280; flex-shrink: 0;
+    }
+    .page-header { padding-bottom: 8px; }
+    .page-footer { padding-top: 8px; margin-top: auto; }
+    .page-body { flex: 1; }
+    .doc-content table { width: 100%; border-collapse: collapse; margin: 0.8em 0; }
+    .doc-content th, .doc-content td { border: 1px solid #d1d5db; padding: 6px 10px; }
+    .doc-content th { background: #f3f4f6; }
+    .doc-content pre { background: #18181b; color: #f4f4f5; padding: 12px; border-radius: 6px; overflow-x: auto; }
+    .doc-content blockquote { border-left: 3.5px solid #14532d; background: #f6f5f0; padding: 8px 14px; margin: 0.8em 0; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .sheet { margin: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  ${pagesHtml}
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  triggerDownload(blob, `${sanitizeFilename(project.title)}.html`);
+}
+
+function triggerDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function sanitizeFilename(name: string): string {
+  return (name || 'document')
+    .replace(/[<>:"/\\|?*]+/g, '-')
+    .replace(/\s+/g, '_')
+    .slice(0, 80);
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}

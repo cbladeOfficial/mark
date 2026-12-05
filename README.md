@@ -1,0 +1,107 @@
+<div align="center">
+
+# Mark
+
+A paginated desktop word processor and Markdown studio with WYSIWYG editing, mixed HTML/CSS support, KaTeX math, and direct PDF export.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-14532D.svg?style=flat-square)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/cbladeOfficial/mark?style=flat-square&color=B45309)](https://github.com/cbladeOfficial/mark/releases)
+[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-374151.svg?style=flat-square)](https://github.com/cbladeOfficial/mark/releases)
+
+</div>
+
+---
+
+Mark combines a desktop ribbon interface with a live Markdown, HTML, CSS, and LaTeX document engine. Write directly on paginated sheets in WYSIWYG mode, paste raw source in Markdown mode, or inspect discrete pages side-by-side in Split view.
+
+All projects save automatically to local storage, and documents export directly to PDF, standalone HTML, Markdown, or native print with headers, footers, page breaks, and live page counters.
+
+## Table of contents
+
+- [Editor modes](#editor-modes)
+- [Supported markup and layout](#supported-markup-and-layout)
+- [Installation](#installation)
+  * [Desktop installers](#desktop-installers)
+  * [Build from source](#build-from-source)
+- [Ribbon and customization](#ribbon-and-customization)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [License](#license)
+
+---
+
+## Editor modes
+
+- **WYSIWYG** — Paginated editing surface with a centimeter ruler, margin and overflow guides, inline selection formatting, and click-to-edit LaTeX equations and page counter fields.
+- **Split** — Monospaced Markdown, HTML, and LaTeX source editor paired with a live paginated page viewer.
+- **Markdown** — Full-width source editor with line numbers, snippet bar, find and replace, and paste support for external documents.
+- **Pages** — Multi-page reader and print preview showing discrete physical sheets (`A4`, `Letter`, `Legal`, `A5`) with running headers and footers.
+
+## Supported markup and layout
+
+- **GitHub Flavored Markdown** — Headings, nested lists, task checkboxes, tables, blockquotes, horizontal rules, inline code, `==highlight==`, and fenced code blocks with syntax highlighting.
+- **HTML tags and inline CSS attributes** — Supports `<div align="center">`, `<p align="center">`, `<kbd>`, `<figure>`, `<figcaption>`, inline `<svg>`, and `<font family="arial" size="18pt" style="bold underline" color="#...">`, alongside `bgcolor`, `border-color`, `border-radius`, `padding`, and standard `style="..."` CSS.
+- **LaTeX math (KaTeX)** — Inline `$...$` and `\(...\)`, display `$$...$$` and `\[...\]`, and environments such as `equation`, `align`, `gather`, and `bmatrix`.
+- **Page breaks and overflow pagination** — Insert `<!-- pagebreak -->`, `\pagebreak`, or `<pagebreak />` to start a new physical page. Long sections flow onto subsequent pages based on page dimensions and margins.
+- **Dynamic page expressions** — Insert `{{page}}`, `{{totalPages}}`, `{{getPageNumber()}}`, `{{getTotalPages()}}`, conditionals (`{{page === 1 ? "Cover" : "Page " + page}}`), `{{title}}`, `{{wordCount}}`, and `{{date}}` anywhere in a page, header, or footer.
+- **Stock images, SVG, and clipart** — Insert local PNG, JPG, or SVG files, search online stock photography, or insert color-customizable vector illustrations and clipart badges.
+
+## Installation
+
+### Desktop installers
+
+Prebuilt desktop installers and executables for Windows (NSIS Setup `.exe` and portable `.exe`), macOS (`.dmg` / `.zip`), and Linux (`.AppImage` / `.deb`) are published on the [Releases page](https://github.com/cbladeOfficial/mark/releases).
+
+### Build from source
+
+Requires Node.js 20+ and npm.
+
+```bash
+git clone https://github.com/cbladeOfficial/mark.git
+cd mark
+npm install
+```
+
+Run in development mode:
+
+```bash
+# Web dev server
+npm run dev
+
+# Electron desktop app (dev mode)
+npm run electron:dev
+```
+
+Compile production executables:
+
+```bash
+# Build web bundle and launch desktop app
+npm run electron:start
+
+# Package desktop installer for your current OS
+npm run desktop:dist
+```
+
+## Ribbon and customization
+
+- **Quick Access Toolbar and Ribbon** — Use the toolbar settings button to toggle visible ribbon tabs (`Home`, `Insert`, `Layout`, `View`) and customize Quick Access shortcuts (`Outline`, `Undo`, `Redo`, `New Blank Document`, `Export .md`, `Page Break`, `Print`, `PDF Studio`).
+- **System Font Chooser** — Lists document web fonts and fonts installed on your operating system, rendering each entry in its own typeface inside the dropdown.
+- **Design and Theme Studio** — Switch between curated light and dark palettes or set custom colors for the ribbon, desk, surfaces, text, borders, corner radius style, and base document typography.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl+B` / `Cmd+B` | Bold selection |
+| `Ctrl+I` / `Cmd+I` | Italic selection |
+| `Ctrl+U` / `Cmd+U` | Underline selection |
+| `Ctrl+Z` / `Cmd+Z` | Undo |
+| `Ctrl+Y` / `Cmd+Shift+Z` | Redo |
+| `Ctrl+Enter` / `Cmd+Enter` | Insert explicit page break |
+| `Ctrl+F` / `Cmd+F` | Find and replace in Markdown mode |
+| `Ctrl+P` / `Cmd+P` | Print document |
+
+---
+
+## License
+
+MIT License. Copyright (c) 2026 BladeWorks. See [LICENSE](LICENSE).
