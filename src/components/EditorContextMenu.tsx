@@ -50,6 +50,7 @@ export type ContextMenuAction =
   | { type: 'codeInline' }
   | { type: 'kbd' }
   | { type: 'highlight' }
+  | { type: 'textColor'; value: string }
   | { type: 'clearFormat' }
   | { type: 'cut' }
   | { type: 'copy' }
@@ -307,6 +308,77 @@ export const EditorContextMenu: React.FC<ContextMenuProps> = ({
                 <RemoveFormatting size={13} strokeWidth={1.85} />
               </MiniIconBtn>
             )}
+          </div>
+
+          {/* Text Forecolor Quick Swatches */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 4,
+              padding: '3px 4px 5px',
+              borderBottom: '1px solid var(--ui-border)',
+              marginBottom: 2,
+            }}
+          >
+            <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ui-text-muted)', letterSpacing: '0.03em' }}>
+              Forecolor
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button
+                type="button"
+                className="ctx-mini-btn"
+                style={{ height: 20, padding: '0 5px', fontSize: 10 }}
+                title="Reset to default text color"
+                onClick={() => trigger({ type: 'textColor', value: '' })}
+              >
+                Auto
+              </button>
+              {['#1A1916', '#14532D', '#1D4ED8', '#B91C1C', '#B45309', '#7E22CE'].map((hex) => (
+                <button
+                  key={hex}
+                  type="button"
+                  title={`Apply text forecolor ${hex}`}
+                  onClick={() => trigger({ type: 'textColor', value: hex })}
+                  style={{
+                    width: 15,
+                    height: 15,
+                    borderRadius: '50%',
+                    border: '1px solid rgba(0,0,0,0.22)',
+                    background: hex,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                />
+              ))}
+              <label
+                title="Choose custom text forecolor"
+                style={{
+                  width: 17,
+                  height: 17,
+                  borderRadius: 4,
+                  border: '1px solid var(--ui-border)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 10,
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  position: 'relative',
+                  background: 'var(--ui-surface)',
+                }}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                A
+                <input
+                  type="color"
+                  defaultValue="#B91C1C"
+                  onChange={(e) => trigger({ type: 'textColor', value: e.target.value })}
+                  style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+                />
+              </label>
+            </div>
           </div>
 
           {/* Clipboard */}

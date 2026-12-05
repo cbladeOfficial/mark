@@ -34,7 +34,6 @@ import {
   Printer,
   FileDown,
   Palette,
-  Paintbrush,
   Highlighter,
   Eraser,
   Heading1,
@@ -155,10 +154,37 @@ interface RibbonProps {
     align: string;
     fontFamily: string;
     fontSize: string;
+    textColor?: string;
   };
 }
 
 const FONT_SIZES = ['8pt', '9pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '22pt', '24pt', '28pt', '36pt', '48pt', '72pt'];
+
+const FORECOLOR_SWATCHES = [
+  { hex: '#1A1916', label: 'Ink Black' },
+  { hex: '#4B5563', label: 'Slate Gray' },
+  { hex: '#14532D', label: 'Forest Green' },
+  { hex: '#059669', label: 'Emerald' },
+  { hex: '#1D4ED8', label: 'Cobalt Blue' },
+  { hex: '#4F46E5', label: 'Indigo' },
+  { hex: '#7E22CE', label: 'Royal Purple' },
+  { hex: '#BE185D', label: 'Crimson Rose' },
+  { hex: '#B91C1C', label: 'Deep Red' },
+  { hex: '#B45309', label: 'Warm Amber' },
+  { hex: '#0F766E', label: 'Deep Teal' },
+  { hex: '#FFFFFF', label: 'White' },
+];
+
+const HIGHLIGHT_SWATCHES = [
+  { hex: '#FEF08A', label: 'Sunny Yellow' },
+  { hex: '#BBF7D0', label: 'Mint Green' },
+  { hex: '#BFDBFE', label: 'Sky Blue' },
+  { hex: '#FDE68A', label: 'Warm Peach' },
+  { hex: '#FBCFE8', label: 'Soft Rose' },
+  { hex: '#DDD6FE', label: 'Lavender' },
+  { hex: '#E5E7EB', label: 'Light Gray' },
+  { hex: '#FEE2E2', label: 'Soft Coral' },
+];
 
 export const Ribbon: React.FC<RibbonProps> = ({
   headerBar,
@@ -203,8 +229,38 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onOpenDocs,
   activeFormats,
 }) => {
-  const [textColor, setTextColor] = React.useState('#7F1D1D');
+  const [textColor, setTextColor] = React.useState('#B91C1C');
   const [hlColor, setHlColor] = React.useState('#FEF08A');
+  const [openColorMenu, setOpenColorMenu] = React.useState<'forecolor' | 'highlight' | null>(null);
+  const [colorMenuCoords, setColorMenuCoords] = React.useState<{ top: number; left: number }>({ top: 120, left: 320 });
+  const colorMenuRef = React.useRef<HTMLDivElement | null>(null);
+
+  const toggleColorMenu = (kind: 'forecolor' | 'highlight', triggerEl: HTMLElement | null) => {
+    if (openColorMenu === kind) {
+      setOpenColorMenu(null);
+      return;
+    }
+    if (triggerEl) {
+      const rect = triggerEl.getBoundingClientRect();
+      const maxLeft = Math.max(8, window.innerWidth - 210);
+      setColorMenuCoords({
+        top: rect.bottom + 6,
+        left: Math.min(rect.left, maxLeft),
+      });
+    }
+    setOpenColorMenu(kind);
+  };
+
+  React.useEffect(() => {
+    if (!openColorMenu) return;
+    const onOutside = (e: MouseEvent) => {
+      if (colorMenuRef.current && !colorMenuRef.current.contains(e.target as Node)) {
+        setOpenColorMenu(null);
+      }
+    };
+    window.addEventListener('mousedown', onOutside);
+    return () => window.removeEventListener('mousedown', onOutside);
+  }, [openColorMenu]);
 
   const tabs: { id: Exclude<RibbonTab, 'file'>; label: string }[] = (
     [
@@ -397,39 +453,288 @@ export const Ribbon: React.FC<RibbonProps> = ({
                       <Keyboard size={15} strokeWidth={1.75} />
                     </button>
 
-                    <label
-                      className="ribbon-icon-btn"
-                      title="Text Color"
-                      style={{ position: 'relative', cursor: 'pointer' }}
+                    <div
+                      ref={colorMenuRef}
+                      style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', gap: 2 }}
                     >
-                      <Paintbrush size={14} strokeWidth={1.75} style={{ color: textColor }} />
-                      <input
-                        type="color"
-                        value={textColor}
-                        onChange={(e) => {
-                          setTextColor(e.target.value);
-                          onCommand({ type: 'textColor', value: e.target.value });
-                        }}
-                        style={{ position: 'absolute', opacity: 0, inset: 0, cursor: 'pointer' }}
-                      />
-                    </label>
+                      {/* Split Forecolor Control: click A to apply immediately, caret to open swatch palette */}
+                      <div style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 'var(--radius-sm)' }}>
+                        <button
+                          type="button"
+                          className="ribbon-icon-btn"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setOpenColorMenu(null);
+                            onCommand({ type: 'textColor', value: textColor });
+                          }}
+                          title={`Text Forecolor (${textColor}) — Apply color`}
+                          aria-label="Apply Text Forecolor"
+                          style={{
+                            width: 24,
+                            flexDirection: 'column',
+                            gap: 1,
+                            padding: '2px 3px',
+                            borderTopRightRadius: 0,
+                            borderBottomRightRadius: 0,
+                          }}
+                        >
+                          <span style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1 }}>A</span>
+                          <span
+                            style={{
+                              width: 14,
+                              height: 3,
+                              borderRadius: 1,
+                              background: activeFormats.textColor || textColor,
+                              border: '1px solid rgba(0,0,0,0.18)',
+                            }}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          className="ribbon-icon-btn"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={(e) => toggleColorMenu('forecolor', e.currentTarget.parentElement)}
+                          title="Choose Text Forecolor"
+                          aria-label="Choose Text Forecolor"
+                          style={{
+                            width: 14,
+                            padding: 0,
+                            borderTopLeftRadius: 0,
+                            borderBottomLeftRadius: 0,
+                          }}
+                        >
+                          <ChevronDown size={10} />
+                        </button>
+                      </div>
 
-                    <label
-                      className="ribbon-icon-btn"
-                      title="Highlight / Background Color"
-                      style={{ position: 'relative', cursor: 'pointer' }}
-                    >
-                      <Highlighter size={14} strokeWidth={1.75} />
-                      <input
-                        type="color"
-                        value={hlColor}
-                        onChange={(e) => {
-                          setHlColor(e.target.value);
-                          onCommand({ type: 'highlightColor', value: e.target.value });
-                        }}
-                        style={{ position: 'absolute', opacity: 0, inset: 0, cursor: 'pointer' }}
-                      />
-                    </label>
+                      {/* Split Highlight Control */}
+                      <div style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 'var(--radius-sm)' }}>
+                        <button
+                          type="button"
+                          className="ribbon-icon-btn"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => {
+                            setOpenColorMenu(null);
+                            onCommand({ type: 'highlightColor', value: hlColor });
+                          }}
+                          title={`Highlight Color (${hlColor}) — Apply highlight`}
+                          aria-label="Apply Highlight Color"
+                          style={{
+                            width: 24,
+                            flexDirection: 'column',
+                            gap: 1,
+                            padding: '2px 3px',
+                            borderTopRightRadius: 0,
+                            borderBottomRightRadius: 0,
+                          }}
+                        >
+                          <Highlighter size={11.5} strokeWidth={2} />
+                          <span
+                            style={{
+                              width: 14,
+                              height: 3,
+                              borderRadius: 1,
+                              background: hlColor,
+                              border: '1px solid rgba(0,0,0,0.18)',
+                            }}
+                          />
+                        </button>
+                        <button
+                          type="button"
+                          className="ribbon-icon-btn"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={(e) => toggleColorMenu('highlight', e.currentTarget.parentElement)}
+                          title="Choose Highlight Color"
+                          aria-label="Choose Highlight Color"
+                          style={{
+                            width: 14,
+                            padding: 0,
+                            borderTopLeftRadius: 0,
+                            borderBottomLeftRadius: 0,
+                          }}
+                        >
+                          <ChevronDown size={10} />
+                        </button>
+                      </div>
+
+                      {openColorMenu === 'forecolor' && (
+                        <div
+                          role="dialog"
+                          aria-label="Text Forecolor Palette"
+                          onMouseDown={(e) => e.preventDefault()}
+                          style={{
+                            position: 'fixed',
+                            top: colorMenuCoords.top,
+                            left: colorMenuCoords.left,
+                            width: 196,
+                            background: 'var(--ui-surface-elevated)',
+                            color: 'var(--ui-text)',
+                            border: '1px solid var(--ui-border)',
+                            borderRadius: 'var(--radius-md)',
+                            boxShadow: 'var(--shadow-modal)',
+                            padding: 10,
+                            zIndex: 220,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ui-text-muted)' }}>
+                              Text Forecolor
+                            </span>
+                            <button
+                              type="button"
+                              className="ui-btn"
+                              style={{ padding: '2px 6px', fontSize: 10.5 }}
+                              onClick={() => {
+                                setOpenColorMenu(null);
+                                onCommand({ type: 'textColor', value: '' });
+                              }}
+                            >
+                              Automatic
+                            </button>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 5, marginBottom: 8 }}>
+                            {FORECOLOR_SWATCHES.map((sw) => (
+                              <button
+                                key={sw.hex}
+                                type="button"
+                                title={`${sw.label} (${sw.hex})`}
+                                onClick={() => {
+                                  setTextColor(sw.hex);
+                                  setOpenColorMenu(null);
+                                  onCommand({ type: 'textColor', value: sw.hex });
+                                }}
+                                style={{
+                                  width: 24,
+                                  height: 24,
+                                  borderRadius: 4,
+                                  background: sw.hex,
+                                  border: textColor.toLowerCase() === sw.hex.toLowerCase()
+                                    ? '2px solid var(--ui-primary)'
+                                    : '1px solid rgba(0,0,0,0.22)',
+                                  cursor: 'pointer',
+                                  padding: 0,
+                                }}
+                              />
+                            ))}
+                          </div>
+                          <label
+                            onMouseDown={(e) => e.stopPropagation()}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '5px 8px',
+                              borderRadius: 'var(--radius-sm)',
+                              border: '1px solid var(--ui-border)',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              background: 'var(--ui-surface)',
+                            }}
+                          >
+                            <span>Custom Color...</span>
+                            <input
+                              type="color"
+                              value={textColor}
+                              onChange={(e) => {
+                                setTextColor(e.target.value);
+                                onCommand({ type: 'textColor', value: e.target.value });
+                              }}
+                              style={{ width: 22, height: 18, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
+                            />
+                          </label>
+                        </div>
+                      )}
+
+                      {openColorMenu === 'highlight' && (
+                        <div
+                          role="dialog"
+                          aria-label="Highlight Color Palette"
+                          onMouseDown={(e) => e.preventDefault()}
+                          style={{
+                            position: 'fixed',
+                            top: colorMenuCoords.top,
+                            left: colorMenuCoords.left,
+                            width: 180,
+                            background: 'var(--ui-surface-elevated)',
+                            color: 'var(--ui-text)',
+                            border: '1px solid var(--ui-border)',
+                            borderRadius: 'var(--radius-md)',
+                            boxShadow: 'var(--shadow-modal)',
+                            padding: 10,
+                            zIndex: 220,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--ui-text-muted)' }}>
+                              Highlight
+                            </span>
+                            <button
+                              type="button"
+                              className="ui-btn"
+                              style={{ padding: '2px 6px', fontSize: 10.5 }}
+                              onClick={() => {
+                                setOpenColorMenu(null);
+                                onCommand({ type: 'highlightColor', value: '' });
+                              }}
+                            >
+                              None
+                            </button>
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 8 }}>
+                            {HIGHLIGHT_SWATCHES.map((sw) => (
+                              <button
+                                key={sw.hex}
+                                type="button"
+                                title={`${sw.label} (${sw.hex})`}
+                                onClick={() => {
+                                  setHlColor(sw.hex);
+                                  setOpenColorMenu(null);
+                                  onCommand({ type: 'highlightColor', value: sw.hex });
+                                }}
+                                style={{
+                                  width: '100%',
+                                  height: 22,
+                                  borderRadius: 4,
+                                  background: sw.hex,
+                                  border: hlColor.toLowerCase() === sw.hex.toLowerCase()
+                                    ? '2px solid var(--ui-primary)'
+                                    : '1px solid rgba(0,0,0,0.18)',
+                                  cursor: 'pointer',
+                                  padding: 0,
+                                }}
+                              />
+                            ))}
+                          </div>
+                          <label
+                            onMouseDown={(e) => e.stopPropagation()}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              padding: '5px 8px',
+                              borderRadius: 'var(--radius-sm)',
+                              border: '1px solid var(--ui-border)',
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              background: 'var(--ui-surface)',
+                            }}
+                          >
+                            <span>Custom...</span>
+                            <input
+                              type="color"
+                              value={hlColor}
+                              onChange={(e) => {
+                                setHlColor(e.target.value);
+                                onCommand({ type: 'highlightColor', value: e.target.value });
+                              }}
+                              style={{ width: 22, height: 18, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
+                            />
+                          </label>
+                        </div>
+                      )}
+                    </div>
 
                     <button
                       type="button"

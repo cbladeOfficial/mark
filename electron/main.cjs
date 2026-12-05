@@ -251,7 +251,7 @@ ipcMain.handle('mark:set-titlebar-overlay', (event, opts) => {
   if (!win || typeof win.setTitleBarOverlay !== 'function') return { ok: false };
   try {
     win.setTitleBarOverlay({
-      color: '#00000000',
+      color: opts?.color || '#00000000',
       symbolColor: opts?.symbolColor || '#FAF8F3',
       height: 38,
     });

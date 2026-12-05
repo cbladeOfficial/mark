@@ -1128,6 +1128,7 @@ export const PdfStudioModal: React.FC<{
     >
       {/* Top Studio Header Bar */}
       <div
+        className="mark-print-preview-header"
         style={{
           display: 'flex',
           alignItems: 'center',

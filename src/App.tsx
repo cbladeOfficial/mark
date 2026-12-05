@@ -144,6 +144,7 @@ export function App() {
     align: 'left',
     fontFamily: '',
     fontSize: '11pt',
+    textColor: '',
   });
 
   // Undo / Redo Stacks per session
@@ -165,9 +166,12 @@ export function App() {
     if (window.markDesktop?.isElectron) {
       document.documentElement.dataset.electron = 'true';
       document.documentElement.dataset.platform = window.markDesktop.platform || 'win32';
-      window.markDesktop.setTitleBarOverlay?.({ symbolColor: uiTheme.ribbonText }).catch(() => {});
+      // Make Windows caption buttons prominent black whenever light FileBackstage covers the top bar
+      const lightOverlayTop = fileBackstageOpen && uiTheme.mode !== 'dark';
+      const symbolColor = lightOverlayTop ? '#000000' : uiTheme.ribbonText;
+      window.markDesktop.setTitleBarOverlay?.({ symbolColor }).catch(() => {});
     }
-  }, [uiTheme]);
+  }, [uiTheme, fileBackstageOpen]);
 
   // Persist Toolbar & Ribbon Preferences
   useEffect(() => {

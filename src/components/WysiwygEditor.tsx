@@ -40,6 +40,7 @@ interface WysiwygEditorProps {
     align: string;
     fontFamily: string;
     fontSize: string;
+    textColor: string;
   }) => void;
   onEditLatexChip: (el: HTMLElement, initialLatex: string, displayMode: boolean) => void;
   onEditFieldChip: (el: HTMLElement, initialExpr: string) => void;
@@ -288,11 +289,13 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
 
         let fontFamily = '';
         let fontSize = `${pageConfig.defaultFontSizePt}pt`;
+        let textColor = '';
 
         if (!cleanText && (!explicitFont || !editorEl?.contains(explicitFont))) {
           fontFamily = '';
         } else if (explicitFont && editorEl?.contains(explicitFont)) {
           fontFamily = explicitFont.style.fontFamily || explicitFont.getAttribute('family') || pageConfig.defaultFontFamily;
+          textColor = explicitFont.getAttribute('color') || explicitFont.style.color || '';
           const comp = window.getComputedStyle(explicitFont);
           if (comp.fontSize) {
             const px = parseFloat(comp.fontSize);
@@ -303,6 +306,10 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
         } else if (cleanText && anchorEl && editorEl?.contains(anchorEl)) {
           const comp = window.getComputedStyle(anchorEl);
           fontFamily = comp.fontFamily || pageConfig.defaultFontFamily;
+          const colorSpan = anchorEl.closest('[style*="color"]') as HTMLElement | null;
+          if (colorSpan && editorEl.contains(colorSpan)) {
+            textColor = colorSpan.style.color || '';
+          }
           if (comp.fontSize) {
             const px = parseFloat(comp.fontSize);
             if (!Number.isNaN(px)) {
@@ -310,7 +317,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
             }
           }
         }
-        onActiveFormatsChange({ bold, italic, underline, strike, align, fontFamily, fontSize });
+        onActiveFormatsChange({ bold, italic, underline, strike, align, fontFamily, fontSize, textColor });
       } catch {
         // ignore selection inspection errors
       }
@@ -343,6 +350,58 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       }
       refreshChipsDisplay();
       emitMarkdownNow();
+    };
+
+    const unwrapEmptyFontNode = (node: HTMLElement) => {
+      if (node.tagName.toUpperCase() !== 'FONT') return;
+      const hasOtherAttrs =
+        Boolean(node.getAttribute('family') || node.getAttribute('face') || node.getAttribute('data-font-family')) ||
+        Boolean(node.getAttribute('size') || node.getAttribute('data-font-size')) ||
+        Boolean(node.getAttribute('color') || node.style.color) ||
+        Boolean(node.getAttribute('bgcolor') || node.getAttribute('data-bgcolor') || node.style.backgroundColor) ||
+        Boolean(node.getAttribute('data-font-style') || node.style.fontFamily || node.style.fontSize || node.style.fontWeight || node.style.fontStyle);
+      if (!hasOtherAttrs) {
+        const parent = node.parentNode;
+        if (!parent) return;
+        while (node.firstChild) {
+          parent.insertBefore(node.firstChild, node);
+        }
+        parent.removeChild(node);
+      }
+    };
+
+    const clearInlineColorAttr = (kind: 'color' | 'bgcolor') => {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !editorRef.current) return;
+      const range = sel.getRangeAt(0);
+      const anchorEl =
+        range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.commonAncestorContainer as HTMLElement)
+          : range.commonAncestorContainer.parentElement;
+
+      const cleanTarget = (el: HTMLElement) => {
+        if (kind === 'color') {
+          el.removeAttribute('color');
+          el.style.color = '';
+        } else {
+          el.removeAttribute('bgcolor');
+          el.removeAttribute('data-bgcolor');
+          el.style.backgroundColor = '';
+        }
+        unwrapEmptyFontNode(el);
+      };
+
+      const ancestorFont = anchorEl?.closest('font, span[style]') as HTMLElement | null;
+      if (ancestorFont && editorRef.current.contains(ancestorFont)) {
+        cleanTarget(ancestorFont);
+      }
+      editorRef.current.querySelectorAll('font, span[style], span[bgcolor]').forEach((node) => {
+        if (range.intersectsNode(node)) {
+          cleanTarget(node as HTMLElement);
+        }
+      });
+      emitMarkdownNow();
+      inspectSelectionFormats();
     };
 
     const wrapSelectionWithFont = (attrs: {
@@ -464,11 +523,38 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
           case 'fontSize':
             wrapSelectionWithFont({ size: cmd.value || '14pt' });
             return;
-          case 'textColor':
-            wrapSelectionWithFont({ color: cmd.value || '#14532D' });
+          case 'textColor': {
+            if (!cmd.value) {
+              clearInlineColorAttr('color');
+              return;
+            }
+            const sel = window.getSelection();
+            if (!sel || sel.isCollapsed) {
+              wrapSelectionWithFont({ color: cmd.value });
+              return;
+            }
+            try {
+              document.execCommand('styleWithCSS', false, 'false');
+            } catch {
+              // ignore if unsupported
+            }
+            document.execCommand('foreColor', false, cmd.value);
+            editorRef.current?.querySelectorAll('font[color]').forEach((f) => {
+              if (!f.getAttribute('data-orig-tag')) {
+                f.setAttribute('data-orig-tag', 'font');
+              }
+            });
+            saveSelection();
+            emitMarkdownNow();
+            inspectSelectionFormats();
             return;
+          }
           case 'highlightColor':
-            wrapSelectionWithFont({ bgcolor: cmd.value || '#FEF08A' });
+            if (!cmd.value) {
+              clearInlineColorAttr('bgcolor');
+              return;
+            }
+            wrapSelectionWithFont({ bgcolor: cmd.value });
             return;
           case 'align': {
             const val = cmd.value || 'left';
@@ -1019,6 +1105,9 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
           return;
         case 'highlight':
           wrapSelectionWithFont({ bgcolor: '#FEF08A' });
+          return;
+        case 'textColor':
+          executeCommand({ type: 'textColor', value: action.value });
           return;
         case 'fontSizeStep':
           onStepFontSize?.(action.dir);

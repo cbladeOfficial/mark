@@ -132,10 +132,30 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             wrapSelection(`<font size="${cmd.value || '14pt'}">`, '</font>', 'Sized text');
             break;
           case 'textColor':
-            wrapSelection(`<font color="${cmd.value || '#14532D'}">`, '</font>', 'Colored text');
+            if (!cmd.value) {
+              if (textareaRef.current) {
+                const start = textareaRef.current.selectionStart;
+                const end = textareaRef.current.selectionEnd;
+                const sel = value.slice(start, end);
+                const stripped = sel.replace(/<\/?font\b[^>]*>/gi, '');
+                if (stripped !== sel) replaceSelectedRange(stripped);
+              }
+              break;
+            }
+            wrapSelection(`<font color="${cmd.value}">`, '</font>', 'Colored text');
             break;
           case 'highlightColor':
-            wrapSelection(`<span bgcolor="${cmd.value || '#FEF08A'}">`, '</span>', 'Highlighted text');
+            if (!cmd.value) {
+              if (textareaRef.current) {
+                const start = textareaRef.current.selectionStart;
+                const end = textareaRef.current.selectionEnd;
+                const sel = value.slice(start, end);
+                const stripped = sel.replace(/<\/?span\b[^>]*>/gi, '');
+                if (stripped !== sel) replaceSelectedRange(stripped);
+              }
+              break;
+            }
+            wrapSelection(`<span bgcolor="${cmd.value}">`, '</span>', 'Highlighted text');
             break;
           case 'align':
             wrapSelection(`\n<div align="${cmd.value || 'center'}">\n\n`, '\n\n</div>\n', 'Aligned block');
@@ -322,6 +342,13 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
           return;
         case 'highlight':
           wrapSelection('==', '==', 'Highlighted text');
+          return;
+        case 'textColor':
+          if (!action.value) {
+            replaceSelectedRange(selected.replace(/<\/?font\b[^>]*>/gi, ''));
+          } else {
+            wrapSelection(`<font color="${action.value}">`, '</font>', 'Colored text');
+          }
           return;
         case 'paragraph':
           replaceSelectedRange(selected.replace(/^#{1,6}\s+|^>\s+|^[-*+]\s+|^\d+\.\s+/gm, ''));

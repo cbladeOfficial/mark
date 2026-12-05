@@ -366,6 +366,59 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
                   <MenuBtn onClick={() => runCmd({ type: 'align', value: 'right' })} label="Right"><AlignRight size={14} /></MenuBtn>
                   <MenuBtn onClick={() => runCmd({ type: 'codeInline' })} label="Code"><Code2 size={14} /></MenuBtn>
                 </div>
+                <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--ui-border)' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--ui-text-muted)', marginBottom: 6 }}>
+                    Text Forecolor
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="ui-btn"
+                      style={{ padding: '3px 7px', fontSize: 11 }}
+                      onClick={() => runCmd({ type: 'textColor', value: '' })}
+                    >
+                      Auto
+                    </button>
+                    {['#1A1916', '#14532D', '#1D4ED8', '#B91C1C', '#B45309', '#7E22CE'].map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        title={`Text Forecolor ${hex}`}
+                        onClick={() => runCmd({ type: 'textColor', value: hex })}
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: '50%',
+                          background: hex,
+                          border: '1px solid rgba(0,0,0,0.22)',
+                          padding: 0,
+                          cursor: 'pointer',
+                        }}
+                      />
+                    ))}
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                        padding: '3px 7px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--ui-border)',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>Custom</span>
+                      <input
+                        type="color"
+                        defaultValue="#B91C1C"
+                        onChange={(e) => runCmd({ type: 'textColor', value: e.target.value })}
+                        style={{ width: 18, height: 16, border: 'none', padding: 0, background: 'transparent' }}
+                      />
+                    </label>
+                  </div>
+                </div>
               </DrawerSection>
 
               <DrawerSection

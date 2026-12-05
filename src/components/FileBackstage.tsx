@@ -114,6 +114,9 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
       aria-modal="true"
       aria-label="File & Project Manager"
     >
+      {/* Subtle draggable top window bar region for Electron frameless window */}
+      <div className="backstage-drag-strip" aria-hidden="true" />
+
       {/* Left Navigation Rail */}
       <div
         className="backstage-rail"
@@ -223,7 +226,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
       {/* Main Content Area */}
       <div className="backstage-content" style={{ background: 'var(--ui-desk-bg)' }}>
         {section === 'projects' && (
-          <div style={{ maxWidth: 920 }}>
+          <div style={{ maxWidth: 1120 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
               <div>
                 <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: 0 }}>
@@ -281,7 +284,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 320px), 1fr))',
                   gap: 14,
                 }}
               >
@@ -289,13 +292,14 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                   const isCurrent = proj.id === activeProject.id;
                   const isConfirmingDelete = confirmDeleteId === proj.id;
                   const isEditing = editingId === proj.id;
-                  const wordEstimate = proj.content.trim().split(/\s+/).filter(Boolean).length;
-                  const snippet = proj.content
+                  const plainText = proj.content
+                    .replace(/<!--[\s\S]*?-->/g, ' ')
                     .replace(/<[^>]+>/g, ' ')
                     .replace(/[#>*_`~$-]+/g, ' ')
                     .replace(/\s+/g, ' ')
-                    .trim()
-                    .slice(0, 95);
+                    .trim();
+                  const wordEstimate = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
+                  const snippet = plainText.slice(0, 95);
                   return (
                     <div
                       key={proj.id}
@@ -312,6 +316,8 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                         flexDirection: 'column',
                         justifyContent: 'space-between',
                         gap: 12,
+                        minWidth: 0,
+                        overflow: 'hidden',
                         boxShadow: isCurrent ? 'var(--shadow-md)' : 'var(--shadow-sm)',
                       }}
                     >
@@ -385,7 +391,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                           )}
                         </div>
                         <div style={{ fontSize: 11.5, color: 'var(--ui-text-muted)', marginTop: 6 }}>
-                          Updated {new Date(proj.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ~{wordEstimate} words · {proj.pageConfig.size}
+                          Updated {new Date(proj.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · {wordEstimate} {wordEstimate === 1 ? 'word' : 'words'} · {proj.pageConfig.size}
                         </div>
                         <div
                           style={{
@@ -437,10 +443,11 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
                           <button
                             type="button"
                             className="ui-btn ui-btn-solid"
+                            style={{ padding: '5px 10px', whiteSpace: 'nowrap' }}
                             onClick={() => {
                               onSelectProject(proj.id);
                               onClose();
@@ -448,10 +455,11 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                           >
                             {isCurrent ? 'Continue Editing' : 'Open Project'}
                           </button>
-                          <div style={{ display: 'flex', gap: 4 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                             <button
                               type="button"
                               className="ui-btn"
+                              style={{ padding: '5px 7px' }}
                               title="Rename Project"
                               onClick={() => {
                                 setConfirmDeleteId(null);
@@ -464,6 +472,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                             <button
                               type="button"
                               className="ui-btn"
+                              style={{ padding: '5px 7px' }}
                               title="Duplicate Project"
                               onClick={() => {
                                 setConfirmDeleteId(null);
@@ -477,7 +486,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                               className="ui-btn"
                               title="Delete Project"
                               aria-label={`Delete ${proj.title || 'project'}`}
-                              style={{ color: '#B91C1C', borderColor: 'rgba(185, 28, 28, 0.25)' }}
+                              style={{ color: '#B91C1C', borderColor: 'rgba(185, 28, 28, 0.25)', padding: '5px 8px', whiteSpace: 'nowrap' }}
                               onClick={() => {
                                 setEditingId(null);
                                 setConfirmDeleteId(proj.id);
@@ -547,14 +556,14 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
         )}
 
         {section === 'export' && (
-          <div style={{ maxWidth: 780 }}>
+          <div style={{ maxWidth: 860 }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: '0 0 6px' }}>
               Export &amp; Print Studio
             </h1>
             <p style={{ margin: '0 0 22px', color: 'var(--ui-text-muted)', fontSize: 13 }}>
               All exports preserve your exact page breaks, KaTeX equations, custom CSS styles, and resolved page numbers.
             </p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
               <div style={exportCardStyle}>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 15 }}>Print Preview &amp; PDF Studio</div>

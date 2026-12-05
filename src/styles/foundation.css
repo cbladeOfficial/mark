@@ -1090,6 +1090,19 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
 .backstage-shell {
   display: flex;
 }
+.backstage-drag-strip {
+  display: none;
+}
+[data-electron='true'] .backstage-drag-strip {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 144px;
+  height: 38px;
+  -webkit-app-region: drag;
+  z-index: 5;
+}
 .backstage-rail {
   width: 240px;
   display: flex;
@@ -1098,10 +1111,24 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
   gap: 6px;
   flex-shrink: 0;
 }
+[data-electron='true'] .backstage-rail {
+  padding-top: 42px;
+}
 .backstage-content {
   flex: 1;
   overflow-y: auto;
   padding: 32px 40px;
+  min-width: 0;
+}
+[data-electron='true'] .backstage-content {
+  padding-top: 46px;
+}
+[data-electron='true'] .mark-print-preview-header {
+  padding-right: 152px !important;
+  -webkit-app-region: drag;
+}
+[data-electron='true'] .mark-print-preview-header button {
+  -webkit-app-region: no-drag;
 }
 
 @media (max-width: 768px) {
