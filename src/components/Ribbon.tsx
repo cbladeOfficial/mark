@@ -129,6 +129,7 @@ interface RibbonProps {
   onOpenStockMediaModal: () => void;
   onOpenShapesModal: () => void;
   onOpenAiMediaModal: () => void;
+  onOpenCopilot: () => void;
   onOpenThemeDialog: () => void;
   uiTheme: UIThemeConfig;
   showRuler: boolean;
@@ -182,6 +183,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onOpenStockMediaModal,
   onOpenShapesModal,
   onOpenAiMediaModal,
+  onOpenCopilot,
   onOpenThemeDialog,
   uiTheme,
   showRuler,
@@ -589,8 +591,17 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     <Box size={17} strokeWidth={1.75} />
                     <span>CSS Box</span>
                   </button>
+                  <button
+                    type="button"
+                    className="ribbon-tool-tall active"
+                    onClick={onOpenCopilot}
+                    title="Mark AI Document Copilot (Enhance, Page Breaks, Custom Edits)"
+                  >
+                    <Sparkles size={17} strokeWidth={1.75} />
+                    <span>AI Copilot</span>
+                  </button>
                 </div>
-                <div className="ribbon-group-label">Quick Insert</div>
+                <div className="ribbon-group-label">Quick Insert &amp; AI</div>
               </div>
             </>
           )}

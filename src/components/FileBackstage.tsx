@@ -102,12 +102,11 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
 
   return (
     <div
-      className="no-print"
+      className="no-print backstage-shell"
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 60,
-        display: 'flex',
         background: 'var(--ui-surface)',
         color: 'var(--ui-text)',
       }}
@@ -117,15 +116,10 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
     >
       {/* Left Navigation Rail */}
       <div
+        className="backstage-rail"
         style={{
-          width: 240,
           background: 'var(--ui-ribbon-bg)',
           color: 'var(--ui-ribbon-text)',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: 16,
-          gap: 6,
-          flexShrink: 0,
         }}
       >
         <button
@@ -227,7 +221,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
       </div>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '32px 40px', background: 'var(--ui-desk-bg)' }}>
+      <div className="backstage-content" style={{ background: 'var(--ui-desk-bg)' }}>
         {section === 'projects' && (
           <div style={{ maxWidth: 920 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>

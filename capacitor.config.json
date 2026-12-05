@@ -1,0 +1,11 @@
+{
+  "appId": "com.bladeworks.mark",
+  "appName": "Mark",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

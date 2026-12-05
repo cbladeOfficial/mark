@@ -47,6 +47,7 @@ interface WysiwygEditorProps {
   onStepFontSize?: (dir: 1 | -1) => void;
   onOpenHeaderFooterModal?: () => void;
   onOpenAiMedia?: (tab: 'finder' | 'generator' | 'diagram', contextText: string) => void;
+  onOpenAiCopilot?: (selectedText: string) => void;
 }
 
 export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>(
@@ -72,6 +73,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       onStepFontSize,
       onOpenHeaderFooterModal,
       onOpenAiMedia,
+      onOpenAiCopilot,
     },
     ref
   ) => {
@@ -1015,6 +1017,9 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
         case 'aiGenerateImage':
           onOpenAiMedia?.('generator', selectedText.trim());
           return;
+        case 'aiCopilotEdit':
+          onOpenAiCopilot?.(selectedText.trim());
+          return;
         case 'tableRowAbove':
         case 'tableRowBelow':
         case 'tableColRight':
@@ -1101,13 +1106,21 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       <div className="desk-scroller">
         <div
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            transform: `scale(${zoom})`,
-            transformOrigin: 'top center',
+            width: Math.round(dims.widthPx * zoom),
+            margin: '0 auto',
+            position: 'relative',
           }}
         >
+          <div
+            style={{
+              width: dims.widthPx,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              transform: `scale(${zoom})`,
+              transformOrigin: 'top left',
+            }}
+          >
           {/* Horizontal Word-style Ruler */}
           {showRuler && (
             <div
@@ -1352,6 +1365,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
               </div>
             )}
           </div>
+        </div>
         </div>
         <EditorContextMenu
           position={contextMenu?.position || null}

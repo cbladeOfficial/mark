@@ -60,6 +60,10 @@ import {
 } from './components/Modals';
 import { ShapesModal } from './components/ShapesModal';
 import { AIMediaModal } from './components/AIMediaModal';
+import { AICopilotModal } from './components/AICopilotModal';
+import { MobileToolbar } from './components/MobileToolbar';
+import { renderSectionToHtml } from './engine/markdownEngine';
+import type { AICopilotResult } from './engine/aiDocumentEngine';
 
 export function App() {
   const [projects, setProjects] = useState<MarkProject[]>(() => loadProjects());
@@ -78,10 +82,19 @@ export function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('wysiwyg');
   const [ribbonTab, setRibbonTab] = useState<RibbonTab>('home');
   const [ribbonCollapsed, setRibbonCollapsed] = useState(false);
-  const [showOutline, setShowOutline] = useState(true);
-  const [showRuler, setShowRuler] = useState(true);
+  const [showOutline, setShowOutline] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
+  const [showRuler, setShowRuler] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
   const [showFormattingGuides, setShowFormattingGuides] = useState(false);
-  const [zoom, setZoom] = useState(0.95);
+  const [zoom, setZoom] = useState(() => {
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      return Number(Math.max(0.42, Math.min(0.85, (window.innerWidth - 28) / 800)).toFixed(2));
+    }
+    return 0.95;
+  });
   const [activePage, setActivePage] = useState(1);
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
 
@@ -101,6 +114,10 @@ export function App() {
     tab: 'finder' | 'generator' | 'diagram';
     contextText: string;
   }>({ open: false, tab: 'finder', contextText: '' });
+  const [aiCopilotState, setAiCopilotState] = useState<{
+    open: boolean;
+    selectedText: string;
+  }>({ open: false, selectedText: '' });
   const [aboutOpen, setAboutOpen] = useState(false);
   const [customizeToolbarOpen, setCustomizeToolbarOpen] = useState(false);
   const [spellcheckModalOpen, setSpellcheckModalOpen] = useState(false);
@@ -518,6 +535,19 @@ export function App() {
     return () => window.removeEventListener('wheel', onWheel, { capture: true });
   }, []);
 
+  // Auto-fit zoom cleanly when resized down to phone dimensions
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth <= 768) {
+        const fitZoom = Number(Math.max(0.42, Math.min(0.6, (window.innerWidth - 20) / 800)).toFixed(2));
+        setZoom((z) => (z > 0.65 ? fitZoom : z));
+        setShowOutline(false);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
   const handleJumpToPage = (pageNum: number) => {
     setActivePage(pageNum);
     if (viewMode === 'wysiwyg') {
@@ -748,11 +778,88 @@ export function App() {
     window.open('./docs/index.html', '_blank', 'noopener,noreferrer');
   };
 
+  const handleApplyCopilotResult = (res: AICopilotResult, replaceSelectionOnly: boolean) => {
+    if (replaceSelectionOnly) {
+      if (viewMode === 'wysiwyg' && wysiwygRef.current) {
+        wysiwygRef.current.insertHtml(renderSectionToHtml(res.nextContent));
+      } else if (markdownRef.current) {
+        markdownRef.current.insertSnippet(res.nextContent);
+      } else {
+        handleContentChange(res.nextContent, true);
+      }
+    } else if (activeProject) {
+      setUndoStack((prev) => [...prev.slice(-49), activeProject.content]);
+      setRedoStack([]);
+      updateActiveProject((p) => ({
+        ...p,
+        content: res.nextContent,
+        title: res.nextTitle ?? p.title,
+        pageConfig: res.pageConfigPatch ? { ...p.pageConfig, ...res.pageConfigPatch } : p.pageConfig,
+        header: res.headerPatch ? { ...p.header, ...res.headerPatch } : p.header,
+        footer: res.footerPatch ? { ...p.footer, ...res.footerPatch } : p.footer,
+      }));
+    }
+  };
+
   if (!activeProject) return null;
 
   return (
     <div className="app-shell">
-      {/* Merged Green Header + MS Word Ribbon */}
+      {/* Phone-Friendly Header + Slide-Over Navigation & Bottom Dock */}
+      <MobileToolbar
+        title={activeProject.title}
+        onTitleChange={(t) => updateActiveProject((p) => ({ ...p, title: t }))}
+        canUndo={undoStack.length > 0}
+        canRedo={redoStack.length > 0}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+        pageConfig={activeProject.pageConfig}
+        onPageConfigChange={(patch: Partial<PageConfig>) =>
+          updateActiveProject((p) => ({
+            ...p,
+            pageConfig: { ...p.pageConfig, ...patch },
+          }))
+        }
+        onCommand={dispatchRibbonCommand}
+        onOpenFileBackstage={() => setFileBackstageOpen(true)}
+        onOpenCopilot={() => setAiCopilotState({ open: true, selectedText: '' })}
+        onOpenAiMedia={() =>
+          setAiMediaState({
+            open: true,
+            tab: 'finder',
+            contextText: activeProject.title || activeProject.content.slice(0, 180),
+          })
+        }
+        onOpenShapes={() => setShapesModalOpen(true)}
+        onOpenImage={() => setImageModalOpen(true)}
+        onOpenStockMedia={() => setStockMediaOpen(true)}
+        onOpenTable={() => setTableModalOpen(true)}
+        onOpenStyledBox={() => setStyledBoxOpen(true)}
+        onOpenLatex={() => {
+          latexTargetRef.current = null;
+          setLatexModalState({ open: true, initialTex: '', displayMode: true });
+        }}
+        onOpenJsField={() => {
+          jsFieldTargetRef.current = null;
+          setJsFieldModalState({ open: true, initialExpr: 'page + " of " + totalPages' });
+        }}
+        onOpenHeaderFooter={() => setHeaderFooterOpen(true)}
+        onOpenTheme={() => setThemeDrawerOpen(true)}
+        onOpenSpellcheck={() => setSpellcheckModalOpen(true)}
+        onToggleOutline={() => setShowOutline((v) => !v)}
+        onToggleRuler={() => setShowRuler((v) => !v)}
+        onToggleGuides={() => setShowFormattingGuides((v) => !v)}
+        onOpenPdfStudio={() => setPdfStudioOpen(true)}
+        onPrint={() => printDocument(activeProject)}
+        onOpenDocs={openDocumentation}
+        onOpenAbout={() => setAboutOpen(true)}
+        zoom={zoom}
+        onZoomChange={setZoom}
+      />
+
+      {/* Merged Green Header + MS Word Ribbon (Desktop) */}
       <Ribbon
         headerBar={
           <TitleBar
@@ -828,6 +935,7 @@ export function App() {
             contextText: activeProject.title || activeProject.content.slice(0, 180),
           })
         }
+        onOpenCopilot={() => setAiCopilotState({ open: true, selectedText: '' })}
         onOpenThemeDialog={() => setThemeDrawerOpen(true)}
         uiTheme={uiTheme}
         showRuler={showRuler}
@@ -897,6 +1005,9 @@ export function App() {
               onOpenAiMedia={(tab, contextText) =>
                 setAiMediaState({ open: true, tab, contextText })
               }
+              onOpenAiCopilot={(selectedText) =>
+                setAiCopilotState({ open: true, selectedText })
+              }
             />
           )}
 
@@ -911,6 +1022,9 @@ export function App() {
               onStepFontSize={stepFontSize}
               onOpenAiMedia={(tab, contextText) =>
                 setAiMediaState({ open: true, tab, contextText })
+              }
+              onOpenAiCopilot={(selectedText) =>
+                setAiCopilotState({ open: true, selectedText })
               }
             />
           )}
@@ -927,6 +1041,9 @@ export function App() {
                 onStepFontSize={stepFontSize}
                 onOpenAiMedia={(tab, contextText) =>
                   setAiMediaState({ open: true, tab, contextText })
+                }
+                onOpenAiCopilot={(selectedText) =>
+                  setAiCopilotState({ open: true, selectedText })
                 }
               />
               <PaginatedViewer
@@ -1063,6 +1180,14 @@ export function App() {
         onClose={() => setAiMediaState((s) => ({ ...s, open: false }))}
         onInsertImage={handleInsertImage}
         onInsertSvgMarkup={handleInsertSvgMarkup}
+      />
+
+      <AICopilotModal
+        open={aiCopilotState.open}
+        onClose={() => setAiCopilotState((s) => ({ ...s, open: false }))}
+        project={activeProject}
+        selectedText={aiCopilotState.selectedText}
+        onApplyResult={handleApplyCopilotResult}
       />
 
       <AboutModal

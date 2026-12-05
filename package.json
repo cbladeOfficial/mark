@@ -15,7 +15,8 @@
     "electron:dev": "concurrently -k \"vite --port 5173 --strictPort\" \"wait-on http://localhost:5173 && electron . --dev-url=http://localhost:5173\"",
     "electron:start": "npm run build && electron .",
     "desktop:pack": "npm run build && electron-builder --dir",
-    "desktop:dist": "npm run build && electron-builder"
+    "desktop:dist": "npm run build && electron-builder",
+    "android:sync": "npm run build && npx cap sync android"
   },
   "build": {
     "appId": "com.bladeworks.mark",
@@ -73,6 +74,9 @@
     }
   },
   "dependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "dompurify": "^3.4.0",
     "highlight.js": "^11.11.1",
     "html2canvas": "^1.4.1",
@@ -84,6 +88,8 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/cli": "^9.1.0",
     "@types/dompurify": "^3.0.5",
     "@types/katex": "^0.16.8",
     "@types/node": "^26.6.6",

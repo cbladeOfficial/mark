@@ -1,5 +1,8 @@
 import type { MarkProject, PaginatedPage } from '../types/document';
 import { getPageDimensionsPx } from '../styles/themes';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 declare global {
   interface Window {
@@ -82,6 +85,11 @@ export async function exportPagesToPdf(
   }
 
   const safeName = sanitizeFilename(project.title || 'document');
+  if (Capacitor.isNativePlatform()) {
+    const blob = pdf.output('blob');
+    await saveOrShareBlobMobile(blob, `${safeName}.pdf`);
+    return;
+  }
   pdf.save(`${safeName}.pdf`);
 }
 
@@ -191,7 +199,34 @@ export function downloadStandaloneHtml(project: MarkProject, pages: PaginatedPag
   triggerDownload(blob, `${sanitizeFilename(project.title)}.html`);
 }
 
+async function saveOrShareBlobMobile(blob: Blob, filename: string): Promise<void> {
+  const base64 = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = typeof reader.result === 'string' ? reader.result : '';
+      const idx = res.indexOf(',');
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  const saved = await Filesystem.writeFile({
+    path: filename,
+    data: base64,
+    directory: Directory.Cache,
+  });
+  await Share.share({
+    title: filename,
+    url: saved.uri,
+    dialogTitle: `Save or Share ${filename}`,
+  });
+}
+
 function triggerDownload(blob: Blob, filename: string): void {
+  if (Capacitor.isNativePlatform()) {
+    void saveOrShareBlobMobile(blob, filename).catch(() => {});
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

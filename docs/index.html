@@ -381,10 +381,12 @@
           <li><a class="nav-link" href="#images-resize">7. Images &amp; Mouse Resizing</a></li>
           <li><a class="nav-link" href="#shapes-diagrams">8. Drawing Shapes &amp; Diagrams</a></li>
           <li><a class="nav-link" href="#ai-media">9. AI Image Finder &amp; Generator</a></li>
-          <li><a class="nav-link" href="#context-menu">10. Right-Click Context Menu</a></li>
-          <li><a class="nav-link" href="#latex-fields">11. LaTeX &amp; Dynamic Expressions</a></li>
-          <li><a class="nav-link" href="#customization">12. Themes, Spellcheck &amp; Projects</a></li>
-          <li><a class="nav-link" href="#export">13. Printing &amp; PDF Export</a></li>
+          <li><a class="nav-link" href="#ai-copilot">10. AI Document Copilot</a></li>
+          <li><a class="nav-link" href="#context-menu">11. Right-Click Context Menu</a></li>
+          <li><a class="nav-link" href="#latex-fields">12. LaTeX &amp; Dynamic Expressions</a></li>
+          <li><a class="nav-link" href="#customization">13. Themes, Spellcheck &amp; Projects</a></li>
+          <li><a class="nav-link" href="#export">14. Printing, Print Preview &amp; PDF Export</a></li>
+          <li><a class="nav-link" href="#android-mobile">15. Android App &amp; Phone Interface</a></li>
         </ul>
       </aside>
 
@@ -407,8 +409,8 @@
               <p>Run <code>Mark Setup 1.0.0.exe</code> for a standard NSIS installer with Start Menu and Desktop shortcuts, or run portable <code>Mark 1.0.0.exe</code> without installation. This guide is installed locally in <code>resources/docs/index.html</code>.</p>
             </div>
             <div class="card">
-              <h4>macOS &amp; Linux</h4>
-              <p>Download <code>.dmg</code> / <code>.zip</code> for macOS or <code>.AppImage</code> / <code>.deb</code> for Linux from the GitHub Releases page.</p>
+              <h4>macOS, Linux &amp; Android</h4>
+              <p>Download <code>.dmg</code> / <code>.zip</code> for macOS, <code>.AppImage</code> / <code>.deb</code> for Linux, or <code>Mark-1.0.0-android.apk</code> for Android from GitHub Releases.</p>
             </div>
           </div>
           <p>
@@ -591,8 +593,20 @@
           </ul>
         </section>
 
+        <section class="doc-section" id="ai-copilot">
+          <h2>10. AI Document Copilot</h2>
+          <p>
+            Open <strong>Home &rarr; AI Copilot</strong> (or select text, right-click, and choose <strong>AI Copilot: Edit / Enhance...</strong>) to automatically transform or enhance your document using natural language:
+          </p>
+          <ul>
+            <li><strong>Enhance Whole Document</strong>: One-click automatic polish that normalizes headings and whitespace, wraps note/summary callouts in CSS containers, adds executive banners, and inserts balanced <code>&lt;!-- pagebreak --&gt;</code> splits across sections.</li>
+            <li><strong>Custom Natural-Language Commands</strong>: Enter instructions such as adding a Table of Contents, creating an Executive Summary, converting bullet lists into Markdown tables, numbering sections, changing paper size/fonts, or disabling footers.</li>
+            <li><strong>Offline + Optional LLM Provider</strong>: Works instantaneously offline using Mark&apos;s built-in document transformation engine, with optional support for custom OpenAI / OpenRouter / local Ollama endpoints. All AI changes push onto the Undo stack (<kbd>Ctrl+Z</kbd>).</li>
+          </ul>
+        </section>
+
         <section class="doc-section" id="context-menu">
-          <h2>10. Right-Click Selection Context Menu</h2>
+          <h2>11. Right-Click Selection Context Menu</h2>
           <p>Whenever text or a graphic is selected in WYSIWYG or Markdown mode, right-clicking opens Mark&apos;s selection menu:</p>
           <ul>
             <li><strong>Text Selection</strong>: Mini formatting strip (Bold, Italic, Underline, Strike, Code, Key, Highlight, Clear Format), Clipboard (Cut, Copy, Copy as Markdown, Paste, Paste Plain Text), Turn Into block styles, Alignment, Case conversion (<code>UPPER</code>, <code>lower</code>, <code>Title</code>), Link/LaTeX/Callout wrappers, live Table row/column controls, AI Image/Diagram lookup, and word/character count of the selection.</li>
@@ -602,7 +616,7 @@
         </section>
 
         <section class="doc-section" id="latex-fields">
-          <h2>11. LaTeX Mathematics &amp; Dynamic Expressions</h2>
+          <h2>12. LaTeX Mathematics &amp; Dynamic Expressions</h2>
           <div class="callout">
             Click any rendered equation chip in WYSIWYG to edit its LaTeX source visually with live preview.
           </div>
@@ -614,7 +628,7 @@
         </section>
 
         <section class="doc-section" id="customization">
-          <h2>12. Themes, Spellcheck &amp; Project Management</h2>
+          <h2>13. Themes, Spellcheck &amp; Project Management</h2>
           <ul>
             <li><strong>Design &amp; Theme Studio</strong>: Switch curated studio palettes or customize primary accent, ribbon color, desk background, font scale, and button radius.</li>
             <li><strong>English Spellchecking</strong>: Automatically resolves system locale (<code>en-US</code>, <code>en-GB</code>, <code>en-AU</code>, <code>en-CA</code>, <code>en-IN</code>) with manual override under <strong>View &rarr; Spellcheck</strong> or the Status Bar locale pill.</li>
@@ -623,11 +637,22 @@
         </section>
 
         <section class="doc-section" id="export">
-          <h2>13. Printing, Print Preview &amp; PDF Export</h2>
+          <h2>14. Printing, Print Preview &amp; PDF Export</h2>
           <ul>
             <li><strong>Built-in Print Preview &amp; PDF Studio</strong>: Open from <strong>View &rarr; Print Preview</strong>, <strong>File &rarr; Export &amp; Print &rarr; Open Print Preview</strong>, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> to inspect 1-Page or 2-Up Spread layouts, adjust Paper Size/Orientation/Margins, zoom with <kbd>Ctrl</kbd>+Wheel, and print directly.</li>
             <li><strong>Native Print / Vector PDF</strong>: Desktop builds support native OS vector printing (<kbd>Ctrl+P</kbd>) and Chromium <code>printToPDF</code> export through <strong>PDF Studio</strong>.</li>
             <li><strong>Standalone Exports</strong>: Download raw <code>.md</code> Markdown source, self-contained paginated <code>.html</code>, or backup <code>.json</code> project snapshots from <strong>File &rarr; Export &amp; Print</strong>.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="android-mobile">
+          <h2>15. Android App &amp; Phone Interface</h2>
+          <p>
+            Mark runs natively on Android via Capacitor (<code>com.bladeworks.mark</code>) with the complete WYSIWYG, Markdown, LaTeX, Shapes, AI Copilot, AI Media, and PDF export engine.
+          </p>
+          <ul>
+            <li><strong>Phone-Friendly Menu Drawer</strong>: On narrow viewports and phones, the wide desktop ribbon transforms automatically into a compact top bar with a slide-over categorized <strong>Mark Menu</strong> drawer and a sticky horizontal quick-format bottom dock.</li>
+            <li><strong>Stacked Split View &amp; Native Sharing</strong>: Split view stacks editor and preview vertically for comfortable reading on phones, and PDF/Markdown exports invoke the Android native Share &amp; Save sheet.</li>
           </ul>
         </section>
 

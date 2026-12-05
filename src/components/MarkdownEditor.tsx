@@ -16,10 +16,11 @@ interface MarkdownEditorProps {
   spellcheckLocale?: string;
   onStepFontSize?: (dir: 1 | -1) => void;
   onOpenAiMedia?: (tab: 'finder' | 'generator' | 'diagram', contextText: string) => void;
+  onOpenAiCopilot?: (selectedText: string) => void;
 }
 
 export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorProps>(
-  ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US', onStepFontSize, onOpenAiMedia }, ref) => {
+  ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US', onStepFontSize, onOpenAiMedia, onOpenAiCopilot }, ref) => {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const gutterRef = useRef<HTMLDivElement | null>(null);
     const [showFind, setShowFind] = useState(false);
@@ -366,6 +367,9 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
           return;
         case 'aiGenerateImage':
           onOpenAiMedia?.('generator', selected.trim());
+          return;
+        case 'aiCopilotEdit':
+          onOpenAiCopilot?.(selected.trim());
           return;
         default:
           return;

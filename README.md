@@ -7,7 +7,7 @@ A paginated desktop word processor and Markdown studio with WYSIWYG editing, mix
 [![License: MIT](https://img.shields.io/badge/License-MIT-14532D.svg?style=flat-square)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/cbladeOfficial/mark?style=flat-square&color=B45309)](https://github.com/cbladeOfficial/mark/releases)
 [![Documentation](https://img.shields.io/badge/Docs-User%20Guide-14532D.svg?style=flat-square)](docs/index.html)
-[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-374151.svg?style=flat-square)](https://github.com/cbladeOfficial/mark/releases)
+[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-374151.svg?style=flat-square)](https://github.com/cbladeOfficial/mark/releases)
 
 </div>
 
@@ -45,7 +45,9 @@ All projects save automatically to local storage, and documents export directly 
 - **Page breaks and overflow pagination** — Press `Ctrl+Enter` or insert `<!-- pagebreak -->`, `\pagebreak`, `\newpage`, or `<pagebreak />` to start a new physical page. Long sections flow onto subsequent pages based on page dimensions and margins.
 - **Customizable Headers & Footers** — Edit or disable `Mark Document`, configure Left/Center/Right tokens (`{{page}}`, `{{totalPages}}`, `{{title}}`, `{{date}}`), and save preferences as the default for all new documents.
 - **Shapes, Interactive Diagrams & Mouse Resizing** — Draw quick vector shapes and multi-node connected diagrams (`Insert -> Shapes`), and drag 8 MS-Word-style handles to resize images and SVG graphics interactively.
+- **AI Document Copilot** — Run free-form editing instructions or 1-click "Enhance Whole Document" (`Home -> AI Copilot`) to fix headings/spacing, add balanced page breaks, style callouts, summarize content, generate a Table of Contents, or convert bullet lists into tables (offline or via custom OpenAI-compatible/Ollama LLM endpoints).
 - **AI Image Finder & Diagram Generator** — Right-click selected text (or open `Insert -> AI Media`) to find context-relevant images, generate images from custom prompts, or synthesize vector diagrams offline.
+- **Android Mobile App & Phone UI** — Packaged for Android (`Mark-1.0.0-android.apk`) using Capacitor with a responsive phone menu drawer, quick-action bottom formatting dock, vertically stacked Split view, and native file sharing.
 - **Right-click selection context menu** — Rich context menu for selected text (mini format strip, case conversion, alignment, `Copy as Markdown`, LaTeX/callout wrapping, table operations) and graphics.
 - **Stock images, SVG, and clipart** — Insert local PNG, JPG, or SVG files, search online stock photography, or insert color-customizable vector illustrations and clipart badges.
 - **Full Documentation Website** — Complete offline and repository reference available in [docs/index.html](docs/index.html), also installed locally with desktop builds (`File -> Documentation & Guide`, `View -> User Guide`).
@@ -55,7 +57,7 @@ All projects save automatically to local storage, and documents export directly 
 
 ### Desktop installers
 
-Prebuilt desktop installers and executables for Windows (NSIS Setup `.exe` and portable `.exe`), macOS (`.dmg` / `.zip`), and Linux (`.AppImage` / `.deb`) are published on the [Releases page](https://github.com/cbladeOfficial/mark/releases).
+Prebuilt desktop installers and mobile builds for Windows (NSIS Setup `.exe` and portable `.exe`), macOS (`.dmg` / `.zip`), Linux (`.AppImage` / `.deb`), and Android (`.apk`) are published on the [Releases page](https://github.com/cbladeOfficial/mark/releases).
 
 ### Build from source
 

@@ -39,6 +39,7 @@ import {
   AArrowUp,
   AArrowDown,
   Wand2,
+  Sparkles,
 } from 'lucide-react';
 
 export type ContextMenuAction =
@@ -70,6 +71,7 @@ export type ContextMenuAction =
   | { type: 'wrapBox' }
   | { type: 'aiFindImage' }
   | { type: 'aiGenerateImage' }
+  | { type: 'aiCopilotEdit' }
   | { type: 'tableRowAbove' }
   | { type: 'tableRowBelow' }
   | { type: 'tableColRight' }
@@ -415,7 +417,8 @@ export const EditorContextMenu: React.FC<ContextMenuProps> = ({
 
           <div style={dividerStyle} />
 
-          {/* AI Context Media & Diagram Actions */}
+          {/* AI Context Media & Copilot Actions */}
+          <MenuItemRow icon={<Sparkles size={14} />} label="AI Copilot: Edit / Enhance..." onClick={() => trigger({ type: 'aiCopilotEdit' })} />
           <MenuItemRow icon={<ImageIcon size={14} />} label="AI Find Image for Selection..." onClick={() => trigger({ type: 'aiFindImage' })} />
           <MenuItemRow icon={<Wand2 size={14} />} label="AI Generate Image / Diagram..." onClick={() => trigger({ type: 'aiGenerateImage' })} />
 

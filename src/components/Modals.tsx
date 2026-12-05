@@ -1182,8 +1182,9 @@ export const PdfStudioModal: React.FC<{
       </div>
 
       {/* Main Preview Body: Left Print Settings + Right Multi-Page Sheets */}
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <div className="mark-print-preview-body" style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <aside
+          className="mark-print-preview-aside"
           style={{
             width: 265,
             flexShrink: 0,
