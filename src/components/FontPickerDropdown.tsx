@@ -135,19 +135,34 @@ function normalizeFontLabel(raw: string): string {
   return first.replace(/['"]/g, '').trim();
 }
 
+const INITIAL_FAST_FONTS = [
+  'Arial',
+  'Calibri',
+  'Cambria',
+  'Consolas',
+  'Courier New',
+  'Georgia',
+  'Segoe UI',
+  'Tahoma',
+  'Times New Roman',
+  'Trebuchet MS',
+  'Verdana',
+];
+
 export const FontPickerDropdown: React.FC<{
   value: string;
   onChange: (fontFamilyValue: string) => void;
 }> = ({ value, onChange }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [systemFonts, setSystemFonts] = useState<string[]>(() => detectInstalledFontsViaCanvas());
+  const [systemFonts, setSystemFonts] = useState<string[]>(INITIAL_FAST_FONTS);
+  const fontsLoadedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Load full OS font list from Electron IPC (or Chromium Local Font Access API if granted)
-  useEffect(() => {
-    let cancelled = false;
+  const loadAllSystemFonts = React.useCallback(() => {
+    if (fontsLoadedRef.current) return;
+    fontsLoadedRef.current = true;
 
     const desktopApi = (window as unknown as {
       markDesktop?: { getSystemFonts?: () => Promise<string[]> };
@@ -157,13 +172,20 @@ export const FontPickerDropdown: React.FC<{
       desktopApi
         .getSystemFonts()
         .then((list) => {
-          if (!cancelled && Array.isArray(list) && list.length > 0) {
+          if (Array.isArray(list) && list.length > 0) {
             setSystemFonts(list);
           }
         })
         .catch(() => {});
-    } else if ('queryLocalFonts' in window) {
-      // Only query silently if permission already granted or on first dropdown open
+      return;
+    }
+
+    const detected = detectInstalledFontsViaCanvas();
+    if (detected.length > 0) {
+      setSystemFonts(detected);
+    }
+
+    if ('queryLocalFonts' in window) {
       const win = window as unknown as {
         permissions?: { query?: (q: { name: string }) => Promise<{ state: string }> };
         queryLocalFonts?: () => Promise<Array<{ family: string }>>;
@@ -173,7 +195,7 @@ export const FontPickerDropdown: React.FC<{
         .then((status) => {
           if (status.state === 'granted' && win.queryLocalFonts) {
             return win.queryLocalFonts().then((fonts) => {
-              if (!cancelled && Array.isArray(fonts)) {
+              if (Array.isArray(fonts)) {
                 const uniq = Array.from(new Set(fonts.map((f) => f.family))).sort((a, b) =>
                   a.localeCompare(b)
                 );
@@ -185,11 +207,21 @@ export const FontPickerDropdown: React.FC<{
         })
         .catch(() => {});
     }
-
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  // Defer font scanning until after initial UI paint so startup stays instantaneous
+  useEffect(() => {
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const id = win.requestIdleCallback(() => loadAllSystemFonts(), { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(loadAllSystemFonts, 600);
+    return () => window.clearTimeout(t);
+  }, [loadAllSystemFonts]);
 
   // Close on outside click
   useEffect(() => {
@@ -232,6 +264,9 @@ export const FontPickerDropdown: React.FC<{
   const handleOpenToggle = () => {
     const next = !open;
     setOpen(next);
+    if (next) {
+      loadAllSystemFonts();
+    }
     if (next && 'queryLocalFonts' in window) {
       const win = window as unknown as {
         queryLocalFonts?: () => Promise<Array<{ family: string }>>;

@@ -1,5 +1,3 @@
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 import type { MarkProject, PaginatedPage } from '../types/document';
 import { getPageDimensionsPx } from '../styles/themes';
 
@@ -7,6 +5,7 @@ declare global {
   interface Window {
     markDesktop?: {
       isElectron: boolean;
+      platform?: string;
       company: string;
       appName: string;
       print: () => Promise<{ ok: boolean; reason?: string }>;
@@ -23,6 +22,7 @@ declare global {
         enabled: boolean;
         activeLocale: string;
       }>;
+      setTitleBarOverlay?: (opts: { symbolColor: string }) => Promise<{ ok: boolean }>;
     };
   }
 }
@@ -44,6 +44,11 @@ export async function exportPagesToPdf(
   if (sheets.length === 0) {
     throw new Error('No pages available to export.');
   }
+
+  const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+    import('jspdf'),
+    import('html2canvas'),
+  ]);
 
   const dims = getPageDimensionsPx(project.pageConfig, project.header.enabled, project.footer.enabled);
   const orientation = project.pageConfig.orientation === 'landscape' ? 'landscape' : 'portrait';

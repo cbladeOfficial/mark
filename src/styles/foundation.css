@@ -112,6 +112,22 @@ body {
   color: var(--ui-ribbon-text);
   user-select: none;
   flex-shrink: 0;
+  -webkit-app-region: drag;
+}
+html[data-electron='true'][data-platform='win32'] .title-bar,
+html[data-electron='true'][data-platform='linux'] .title-bar {
+  padding-right: 146px;
+}
+html[data-electron='true'][data-platform='darwin'] .title-bar {
+  padding-left: 78px;
+}
+.title-bar button,
+.title-bar input,
+.title-bar select,
+.title-bar a,
+.title-bar .title-input-box,
+.title-bar .brand-lockup {
+  -webkit-app-region: no-drag;
 }
 .title-bar .qat-btn {
   padding: 4px 7px;

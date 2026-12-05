@@ -34,15 +34,31 @@ function resolveEnglishDictionary(requestedLocale) {
 }
 
 function createMainWindow() {
+  const iconPath = path.join(
+    __dirname,
+    process.platform === 'win32' ? '../build/icon.ico' : '../build/icon.png'
+  );
+
   const win = new BrowserWindow({
     width: 1400,
     height: 900,
     minWidth: 980,
     minHeight: 680,
+    show: false,
     title: 'Mark',
-    backgroundColor: '#E6E1D6',
+    backgroundColor: '#14532D',
     autoHideMenuBar: true,
-    icon: path.join(__dirname, '../public/favicon.svg'),
+    icon: iconPath,
+    titleBarStyle: 'hidden',
+    ...(process.platform !== 'darwin'
+      ? {
+          titleBarOverlay: {
+            color: '#00000000',
+            symbolColor: '#FAF8F3',
+            height: 38,
+          },
+        }
+      : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -50,6 +66,10 @@ function createMainWindow() {
       sandbox: false,
       spellcheck: true,
     },
+  });
+
+  win.once('ready-to-show', () => {
+    win.show();
   });
 
   // Native spellcheck suggestions & edit context menu
@@ -220,12 +240,30 @@ ipcMain.handle('mark:set-spellcheck-config', (_event, opts) => {
   return { enabled, activeLocale: dict };
 });
 
+ipcMain.handle('mark:set-titlebar-overlay', (event, opts) => {
+  if (process.platform === 'darwin') return { ok: false };
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || typeof win.setTitleBarOverlay !== 'function') return { ok: false };
+  try {
+    win.setTitleBarOverlay({
+      color: '#00000000',
+      symbolColor: opts?.symbolColor || '#FAF8F3',
+      height: 38,
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+});
+
 app.whenReady().then(() => {
   app.setAppUserModelId('com.bladeworks.mark');
-  const defaultDict = resolveEnglishDictionary(app.getLocale());
-  session.defaultSession.setSpellCheckerEnabled(true);
-  session.defaultSession.setSpellCheckerLanguages([defaultDict]);
   createMainWindow();
+  setImmediate(() => {
+    const defaultDict = resolveEnglishDictionary(app.getLocale());
+    session.defaultSession.setSpellCheckerEnabled(true);
+    session.defaultSession.setSpellCheckerLanguages([defaultDict]);
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

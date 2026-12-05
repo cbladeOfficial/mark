@@ -133,10 +133,15 @@ export function App() {
   const previewScrollerRef = useRef<HTMLDivElement | null>(null);
   const autoSaveTimerRef = useRef<number | null>(null);
 
-  // Apply UI Theme CSS variables to :root
+  // Apply UI Theme CSS variables to :root and sync native desktop window controls
   useEffect(() => {
     applyThemeToRoot(uiTheme);
     saveUITheme(uiTheme);
+    if (window.markDesktop?.isElectron) {
+      document.documentElement.dataset.electron = 'true';
+      document.documentElement.dataset.platform = window.markDesktop.platform || 'win32';
+      window.markDesktop.setTitleBarOverlay?.({ symbolColor: uiTheme.ribbonText }).catch(() => {});
+    }
   }, [uiTheme]);
 
   // Persist Toolbar & Ribbon Preferences
