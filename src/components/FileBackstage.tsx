@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   FilePlus2,
@@ -13,6 +13,10 @@ import {
   CheckCircle2,
   FileText,
   Info,
+  Pencil,
+  Check,
+  X,
+  Plus,
 } from 'lucide-react';
 import type { MarkProject } from '../types/document';
 import { DOCUMENT_TEMPLATES, type DocumentTemplate } from '../storage/projectStore';
@@ -25,6 +29,7 @@ interface FileBackstageProps {
   onSelectProject: (id: string) => void;
   onCreateFromTemplate: (template: DocumentTemplate) => void;
   onDuplicateProject: (project: MarkProject) => void;
+  onRenameProject: (id: string, title: string) => void;
   onDeleteProject: (id: string) => void;
   onImportFile: (file: File) => void;
   onOpenPdfStudio: () => void;
@@ -43,6 +48,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
   onSelectProject,
   onCreateFromTemplate,
   onDuplicateProject,
+  onRenameProject,
   onDeleteProject,
   onImportFile,
   onOpenPdfStudio,
@@ -54,9 +60,37 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
 }) => {
   const [section, setSection] = useState<'projects' | 'new' | 'export'>('projects');
   const [query, setQuery] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (editingId) {
+          setEditingId(null);
+          return;
+        }
+        if (confirmDeleteId) {
+          setConfirmDeleteId(null);
+          return;
+        }
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, editingId, confirmDeleteId, onClose]);
+
   if (!open) return null;
+
+  const commitRename = () => {
+    if (!editingId) return;
+    onRenameProject(editingId, editingTitle);
+    setEditingId(null);
+  };
 
   const filtered = projects.filter((p) =>
     p.title.toLowerCase().includes(query.toLowerCase()) ||
@@ -181,29 +215,43 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
       <div style={{ flex: 1, overflowY: 'auto', padding: '32px 40px', background: 'var(--ui-desk-bg)' }}>
         {section === 'projects' && (
           <div style={{ maxWidth: 920 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 20 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
               <div>
                 <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: 0 }}>
                   Auto-Saved Projects
                 </h1>
                 <p style={{ margin: '4px 0 0', color: 'var(--ui-text-muted)', fontSize: 13 }}>
-                  Every edit is persisted automatically. Open any saved project to continue editing or export.
+                  Every edit is persisted automatically. Open, rename, duplicate, or delete any saved project.
                 </p>
               </div>
-              <div style={{ position: 'relative' }}>
-                <Search
-                  size={14}
-                  strokeWidth={1.75}
-                  style={{ position: 'absolute', left: 10, top: 9, color: 'var(--ui-text-muted)' }}
-                />
-                <input
-                  type="text"
-                  className="ribbon-input"
-                  placeholder="Search projects..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  style={{ paddingLeft: 30, width: 230, height: 32 }}
-                />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ position: 'relative' }}>
+                  <Search
+                    size={14}
+                    strokeWidth={1.75}
+                    style={{ position: 'absolute', left: 10, top: 9, color: 'var(--ui-text-muted)' }}
+                  />
+                  <input
+                    type="text"
+                    className="ribbon-input"
+                    placeholder="Search projects..."
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    style={{ paddingLeft: 30, width: 210, height: 32 }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="ui-btn ui-btn-solid"
+                  style={{ height: 32 }}
+                  onClick={() => {
+                    onCreateFromTemplate({ id: 'blank', name: 'Untitled Document', description: '', content: '' });
+                    onClose();
+                  }}
+                >
+                  <Plus size={14} strokeWidth={2} />
+                  <span>New Blank</span>
+                </button>
               </div>
             </div>
 
@@ -230,13 +278,25 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
               >
                 {filtered.map((proj) => {
                   const isCurrent = proj.id === activeProject.id;
+                  const isConfirmingDelete = confirmDeleteId === proj.id;
+                  const isEditing = editingId === proj.id;
                   const wordEstimate = proj.content.trim().split(/\s+/).filter(Boolean).length;
+                  const snippet = proj.content
+                    .replace(/<[^>]+>/g, ' ')
+                    .replace(/[#>*_`~$-]+/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim()
+                    .slice(0, 95);
                   return (
                     <div
                       key={proj.id}
                       style={{
                         background: 'var(--ui-surface-elevated)',
-                        border: isCurrent ? '2px solid var(--ui-primary)' : '1px solid var(--ui-border)',
+                        border: isConfirmingDelete
+                          ? '1.5px solid #DC2626'
+                          : isCurrent
+                            ? '2px solid var(--ui-primary)'
+                            : '1px solid var(--ui-border)',
                         borderRadius: 'var(--radius-md)',
                         padding: 16,
                         display: 'flex',
@@ -248,11 +308,58 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                     >
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                          <span style={{ fontWeight: 700, fontSize: 14.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                            <FileText size={15} strokeWidth={1.75} style={{ color: 'var(--ui-primary)' }} />
-                            {proj.title || 'Untitled'}
-                          </span>
-                          {isCurrent && (
+                          {isEditing ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1 }}>
+                              <input
+                                type="text"
+                                className="ribbon-input"
+                                value={editingTitle}
+                                autoFocus
+                                onChange={(e) => setEditingTitle(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') commitRename();
+                                  if (e.key === 'Escape') setEditingId(null);
+                                }}
+                                style={{ flex: 1, height: 28, fontSize: 13 }}
+                                aria-label="Project name"
+                              />
+                              <button
+                                type="button"
+                                className="ui-btn ui-btn-solid"
+                                style={{ padding: '4px 6px', height: 28 }}
+                                title="Save Name"
+                                onClick={commitRename}
+                              >
+                                <Check size={13} strokeWidth={2} />
+                              </button>
+                              <button
+                                type="button"
+                                className="ui-btn"
+                                style={{ padding: '4px 6px', height: 28 }}
+                                title="Cancel Rename"
+                                onClick={() => setEditingId(null)}
+                              >
+                                <X size={13} strokeWidth={1.75} />
+                              </button>
+                            </div>
+                          ) : (
+                            <span
+                              style={{
+                                fontWeight: 700,
+                                fontSize: 14.5,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                minWidth: 0,
+                              }}
+                            >
+                              <FileText size={15} strokeWidth={1.75} style={{ color: 'var(--ui-primary)', flexShrink: 0 }} />
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {proj.title || 'Untitled'}
+                              </span>
+                            </span>
+                          )}
+                          {isCurrent && !isEditing && (
                             <span
                               style={{
                                 display: 'inline-flex',
@@ -261,6 +368,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                                 fontSize: 10.5,
                                 fontWeight: 600,
                                 color: 'var(--ui-primary)',
+                                flexShrink: 0,
                               }}
                             >
                               <CheckCircle2 size={12} /> Active
@@ -270,40 +378,108 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                         <div style={{ fontSize: 11.5, color: 'var(--ui-text-muted)', marginTop: 6 }}>
                           Updated {new Date(proj.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })} · ~{wordEstimate} words · {proj.pageConfig.size}
                         </div>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="ui-btn ui-btn-solid"
-                          onClick={() => {
-                            onSelectProject(proj.id);
-                            onClose();
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: 'var(--ui-text-muted)',
+                            marginTop: 6,
+                            lineHeight: 1.4,
+                            minHeight: 17,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            fontStyle: snippet ? 'normal' : 'italic',
                           }}
                         >
-                          {isCurrent ? 'Continue Editing' : 'Open Project'}
-                        </button>
-                        <div style={{ display: 'flex', gap: 4 }}>
+                          {snippet || 'Blank document'}
+                        </div>
+                      </div>
+
+                      {isConfirmingDelete ? (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: '#B91C1C' }}>
+                            {projects.length === 1 ? 'Reset to blank?' : 'Delete project?'}
+                          </span>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="ui-btn"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="ui-btn"
+                              style={{
+                                background: '#DC2626',
+                                color: '#FFFFFF',
+                                borderColor: '#B91C1C',
+                                fontWeight: 600,
+                              }}
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                onDeleteProject(proj.id);
+                              }}
+                            >
+                              <Trash2 size={13} strokeWidth={1.75} />
+                              <span>Confirm</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                           <button
                             type="button"
-                            className="ui-btn"
-                            title="Duplicate Project"
-                            onClick={() => onDuplicateProject(proj)}
+                            className="ui-btn ui-btn-solid"
+                            onClick={() => {
+                              onSelectProject(proj.id);
+                              onClose();
+                            }}
                           >
-                            <Copy size={14} strokeWidth={1.75} />
+                            {isCurrent ? 'Continue Editing' : 'Open Project'}
                           </button>
-                          {projects.length > 1 && (
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="ui-btn"
+                              title="Rename Project"
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                setEditingId(proj.id);
+                                setEditingTitle(proj.title);
+                              }}
+                            >
+                              <Pencil size={14} strokeWidth={1.75} />
+                            </button>
+                            <button
+                              type="button"
+                              className="ui-btn"
+                              title="Duplicate Project"
+                              onClick={() => {
+                                setConfirmDeleteId(null);
+                                onDuplicateProject(proj);
+                              }}
+                            >
+                              <Copy size={14} strokeWidth={1.75} />
+                            </button>
                             <button
                               type="button"
                               className="ui-btn"
                               title="Delete Project"
-                              onClick={() => onDeleteProject(proj.id)}
+                              aria-label={`Delete ${proj.title || 'project'}`}
+                              style={{ color: '#B91C1C', borderColor: 'rgba(185, 28, 28, 0.25)' }}
+                              onClick={() => {
+                                setEditingId(null);
+                                setConfirmDeleteId(proj.id);
+                              }}
                             >
                               <Trash2 size={14} strokeWidth={1.75} />
+                              <span>Delete</span>
                             </button>
-                          )}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })}

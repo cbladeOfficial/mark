@@ -102,15 +102,13 @@ export function App() {
     open: boolean;
     initialTex: string;
     displayMode: boolean;
-    targetEl: HTMLElement | null;
-  }>({ open: false, initialTex: '', displayMode: true, targetEl: null });
+  }>({ open: false, initialTex: '', displayMode: true });
 
   // JS Field Modal state
   const [jsFieldModalState, setJsFieldModalState] = useState<{
     open: boolean;
     initialExpr: string;
-    targetEl: HTMLElement | null;
-  }>({ open: false, initialExpr: 'page + " of " + totalPages', targetEl: null });
+  }>({ open: false, initialExpr: 'page + " of " + totalPages' });
 
   // Active WYSIWYG formatting indicator state
   const [activeFormats, setActiveFormats] = useState({
@@ -129,6 +127,8 @@ export function App() {
 
   const wysiwygRef = useRef<WysiwygHandle | null>(null);
   const markdownRef = useRef<MarkdownHandle | null>(null);
+  const latexTargetRef = useRef<HTMLElement | null>(null);
+  const jsFieldTargetRef = useRef<HTMLElement | null>(null);
   const exportSheetsRef = useRef<HTMLDivElement | null>(null);
   const previewScrollerRef = useRef<HTMLDivElement | null>(null);
   const autoSaveTimerRef = useRef<number | null>(null);
@@ -406,7 +406,8 @@ export function App() {
       }
       if (e.altKey && lower === 'm') {
         e.preventDefault();
-        setLatexModalState({ open: true, initialTex: '', displayMode: true, targetEl: null });
+        latexTargetRef.current = null;
+        setLatexModalState({ open: true, initialTex: '', displayMode: true });
         return;
       }
 
@@ -503,7 +504,7 @@ export function App() {
   };
 
   const handleInsertLatex = (tex: string, displayMode: boolean) => {
-    const targetEl = latexModalState.targetEl;
+    const targetEl = latexTargetRef.current;
     if (targetEl) {
       // Update existing chip inside WYSIWYG
       targetEl.setAttribute('data-latex', tex);
@@ -517,6 +518,7 @@ export function App() {
       if (root) {
         handleContentChange(htmlToMarkdown(root.innerHTML));
       }
+      latexTargetRef.current = null;
       return;
     }
 
@@ -533,7 +535,7 @@ export function App() {
   };
 
   const handleInsertJsField = (expr: string) => {
-    const targetEl = jsFieldModalState.targetEl;
+    const targetEl = jsFieldTargetRef.current;
     if (targetEl) {
       targetEl.setAttribute('data-expr', expr);
       targetEl.textContent = `{{${expr}}}`;
@@ -541,6 +543,7 @@ export function App() {
       if (root) {
         handleContentChange(htmlToMarkdown(root.innerHTML));
       }
+      jsFieldTargetRef.current = null;
       return;
     }
     dispatchRibbonCommand({ type: 'insertField', value: expr });
@@ -632,6 +635,10 @@ export function App() {
   };
 
   const handleCreateFromTemplate = (tpl: DocumentTemplate) => {
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
     const created = createProject(tpl.name, tpl.content);
     const next = [created, ...projects];
     setProjects(next);
@@ -639,9 +646,14 @@ export function App() {
     setActiveId(created.id);
     setUndoStack([]);
     setRedoStack([]);
+    setSaveState('saved');
   };
 
   const handleDuplicateProject = (proj: MarkProject) => {
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
     const copy: MarkProject = {
       ...proj,
       id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -653,16 +665,50 @@ export function App() {
     setProjects(next);
     saveProjects(next);
     setActiveId(copy.id);
+    setUndoStack([]);
+    setRedoStack([]);
+    setSaveState('saved');
+  };
+
+  const handleRenameProject = (id: string, nextTitle: string) => {
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    const trimmed = nextTitle.trim() || 'Untitled Document';
+    const next = projects.map((p) =>
+      p.id === id ? { ...p, title: trimmed, updatedAt: new Date().toISOString() } : p
+    );
+    setProjects(next);
+    saveProjects(next);
+    setSaveState('saved');
   };
 
   const handleDeleteProject = (id: string) => {
-    if (projects.length <= 1) return;
-    const next = projects.filter((p) => p.id !== id);
-    setProjects(next);
-    saveProjects(next);
-    if (activeId === id) {
-      setActiveId(next[0].id);
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
     }
+    const remaining = projects.filter((p) => p.id !== id);
+    if (remaining.length === 0) {
+      const fresh = createProject('Untitled Document', '');
+      const next = [fresh];
+      setProjects(next);
+      saveProjects(next);
+      setActiveId(fresh.id);
+      setUndoStack([]);
+      setRedoStack([]);
+      setSaveState('saved');
+      return;
+    }
+    setProjects(remaining);
+    saveProjects(remaining);
+    if (activeId === id) {
+      setActiveId(remaining[0].id);
+      setUndoStack([]);
+      setRedoStack([]);
+    }
+    setSaveState('saved');
   };
 
   if (!activeProject) return null;
@@ -718,23 +764,23 @@ export function App() {
         header={activeProject.header}
         footer={activeProject.footer}
         onOpenHeaderFooterModal={() => setHeaderFooterOpen(true)}
-        onOpenLatexModal={(displayMode) =>
+        onOpenLatexModal={(displayMode) => {
+          latexTargetRef.current = null;
           setLatexModalState({
             open: true,
             initialTex: '',
             displayMode,
-            targetEl: null,
-          })
-        }
+          });
+        }}
         onOpenStyledBoxModal={() => setStyledBoxOpen(true)}
         onOpenTableModal={() => setTableModalOpen(true)}
-        onOpenJsFieldModal={() =>
+        onOpenJsFieldModal={() => {
+          jsFieldTargetRef.current = null;
           setJsFieldModalState({
             open: true,
             initialExpr: 'page + " of " + totalPages',
-            targetEl: null,
-          })
-        }
+          });
+        }}
         onOpenImageModal={() => setImageModalOpen(true)}
         onOpenStockMediaModal={() => setStockMediaOpen(true)}
         onOpenThemeDialog={() => setThemeDrawerOpen(true)}
@@ -775,6 +821,7 @@ export function App() {
         <div className="editor-pane">
           {viewMode === 'wysiwyg' && (
             <WysiwygEditor
+              key={activeProject.id}
               ref={wysiwygRef}
               rawContent={activeProject.content}
               onChange={(md) => handleContentChange(md)}
@@ -790,17 +837,20 @@ export function App() {
               spellcheckEnabled={spellcheckPrefs.enabled}
               spellcheckLocale={activeSpellLocale}
               onActiveFormatsChange={setActiveFormats}
-              onEditLatexChip={(el, initialTex, displayMode) =>
-                setLatexModalState({ open: true, initialTex, displayMode, targetEl: el })
-              }
-              onEditFieldChip={(el, initialExpr) =>
-                setJsFieldModalState({ open: true, initialExpr, targetEl: el })
-              }
+              onEditLatexChip={(el, initialTex, displayMode) => {
+                latexTargetRef.current = el;
+                setLatexModalState({ open: true, initialTex, displayMode });
+              }}
+              onEditFieldChip={(el, initialExpr) => {
+                jsFieldTargetRef.current = el;
+                setJsFieldModalState({ open: true, initialExpr });
+              }}
             />
           )}
 
           {viewMode === 'markdown' && (
             <MarkdownEditor
+              key={activeProject.id}
               ref={markdownRef}
               value={activeProject.content}
               onChange={(md) => handleContentChange(md)}
@@ -812,6 +862,7 @@ export function App() {
           {viewMode === 'split' && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', flex: 1, minHeight: 0 }}>
               <MarkdownEditor
+                key={activeProject.id}
                 ref={markdownRef}
                 value={activeProject.content}
                 onChange={(md) => handleContentChange(md)}
@@ -884,6 +935,7 @@ export function App() {
         }}
         onCreateFromTemplate={handleCreateFromTemplate}
         onDuplicateProject={handleDuplicateProject}
+        onRenameProject={handleRenameProject}
         onDeleteProject={handleDeleteProject}
         onImportFile={handleImportFile}
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
@@ -899,7 +951,10 @@ export function App() {
         open={latexModalState.open}
         initialTex={latexModalState.initialTex}
         initialDisplayMode={latexModalState.displayMode}
-        onClose={() => setLatexModalState((s) => ({ ...s, open: false, targetEl: null }))}
+        onClose={() => {
+          latexTargetRef.current = null;
+          setLatexModalState((s) => ({ ...s, open: false }));
+        }}
         onInsert={handleInsertLatex}
       />
 
@@ -958,7 +1013,10 @@ export function App() {
         totalPages={pagination.pages.length}
         title={activeProject.title}
         wordCount={stats.words}
-        onClose={() => setJsFieldModalState((s) => ({ ...s, open: false, targetEl: null }))}
+        onClose={() => {
+          jsFieldTargetRef.current = null;
+          setJsFieldModalState((s) => ({ ...s, open: false }));
+        }}
         onInsertExpr={handleInsertJsField}
       />
 

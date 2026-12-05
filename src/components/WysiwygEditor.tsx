@@ -79,8 +79,17 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       lastEmittedMdRef.current = rawContent;
       refreshChipsDisplay();
       updateHeightGuide();
+      inspectSelectionFormats();
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rawContent]);
+
+    useEffect(() => {
+      return () => {
+        if (debounceTimerRef.current) {
+          window.clearTimeout(debounceTimerRef.current);
+        }
+      };
+    }, []);
 
     // Update dynamic {{page}} / {{totalPages}} chips display whenever counts change
     useEffect(() => {
@@ -115,6 +124,10 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
     };
 
     const emitMarkdownNow = () => {
+      if (debounceTimerRef.current) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
       const el = editorRef.current;
       if (!el) return;
       // If user backspaced all visible text and no special nodes remain, clear empty formatting wrappers

@@ -704,6 +704,9 @@ export const ImageModal: React.FC<{
               } else {
                 onInsertImage(url.trim(), alt.trim() || 'image', align, width, caption.trim() || undefined);
               }
+              setUrl('');
+              setSvgCode('');
+              setCaption('');
               onClose();
             }}
           >
@@ -1102,10 +1105,65 @@ export const StockMediaModal: React.FC<{
   onInsertImage: (src: string, alt: string, align: string, width: string, caption?: string) => void;
   onInsertSvgMarkup: (svgHtml: string, align: string, caption?: string) => void;
 }> = ({ open, defaultAccent, defaultSecondary, onClose, onInsertImage, onInsertSvgMarkup }) => {
+  if (!open) return null;
+  return (
+    <StockMediaModalBody
+      defaultAccent={defaultAccent}
+      defaultSecondary={defaultSecondary}
+      onClose={onClose}
+      onInsertImage={onInsertImage}
+      onInsertSvgMarkup={onInsertSvgMarkup}
+    />
+  );
+};
+
+const fetchWikimediaPhotos = async (q: string): Promise<WikimediaPhoto[]> => {
+  const endpoint = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
+    `${q} filetype:bitmap`
+  )}&gsrlimit=12&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=640&format=json&origin=*`;
+  const resp = await fetch(endpoint);
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const data = await resp.json();
+  const pagesObj = data?.query?.pages || {};
+  return Object.values(pagesObj)
+    .map((p: unknown) => {
+      const item = p as {
+        pageid: number;
+        title: string;
+        imageinfo?: Array<{
+          thumburl?: string;
+          url?: string;
+          mime?: string;
+          extmetadata?: { ImageDescription?: { value?: string } };
+        }>;
+      };
+      const info = item.imageinfo?.[0];
+      if (!info || !info.thumburl) return null;
+      if (info.mime && !info.mime.startsWith('image/')) return null;
+      const rawDesc = info.extmetadata?.ImageDescription?.value || item.title.replace(/^File:/, '');
+      const cleanDesc = rawDesc.replace(/<[^>]+>/g, '').slice(0, 90);
+      return {
+        pageid: item.pageid,
+        title: item.title.replace(/^File:/, '').replace(/\.[^.]+$/, ''),
+        thumbUrl: info.thumburl,
+        fullUrl: info.url || info.thumburl,
+        description: cleanDesc || 'Stock photo',
+      };
+    })
+    .filter((x): x is WikimediaPhoto => x !== null);
+};
+
+const StockMediaModalBody: React.FC<{
+  defaultAccent: string;
+  defaultSecondary: string;
+  onClose: () => void;
+  onInsertImage: (src: string, alt: string, align: string, width: string, caption?: string) => void;
+  onInsertSvgMarkup: (svgHtml: string, align: string, caption?: string) => void;
+}> = ({ defaultAccent, defaultSecondary, onClose, onInsertImage, onInsertSvgMarkup }) => {
   const [tab, setTab] = useState<'stock' | 'illustrations' | 'clipart'>('stock');
   const [query, setQuery] = useState('modern architecture');
   const [photos, setPhotos] = useState<WikimediaPhoto[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [align, setAlign] = useState('center');
   const [width, setWidth] = useState('75%');
@@ -1119,39 +1177,7 @@ export const StockMediaModal: React.FC<{
     setLoading(true);
     setErrorMsg(null);
     try {
-      const endpoint = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
-        `${q} filetype:bitmap`
-      )}&gsrlimit=12&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=640&format=json&origin=*`;
-      const resp = await fetch(endpoint);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
-      const pagesObj = data?.query?.pages || {};
-      const parsed: WikimediaPhoto[] = Object.values(pagesObj)
-        .map((p: unknown) => {
-          const item = p as {
-            pageid: number;
-            title: string;
-            imageinfo?: Array<{
-              thumburl?: string;
-              url?: string;
-              mime?: string;
-              extmetadata?: { ImageDescription?: { value?: string } };
-            }>;
-          };
-          const info = item.imageinfo?.[0];
-          if (!info || !info.thumburl) return null;
-          if (info.mime && !info.mime.startsWith('image/')) return null;
-          const rawDesc = info.extmetadata?.ImageDescription?.value || item.title.replace(/^File:/, '');
-          const cleanDesc = rawDesc.replace(/<[^>]+>/g, '').slice(0, 90);
-          return {
-            pageid: item.pageid,
-            title: item.title.replace(/^File:/, '').replace(/\.[^.]+$/, ''),
-            thumbUrl: info.thumburl,
-            fullUrl: info.url || info.thumburl,
-            description: cleanDesc || 'Stock photo',
-          };
-        })
-        .filter((x): x is WikimediaPhoto => x !== null);
+      const parsed = await fetchWikimediaPhotos(q);
       setPhotos(parsed);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to fetch online stock photos.');
@@ -1161,11 +1187,26 @@ export const StockMediaModal: React.FC<{
   };
 
   useEffect(() => {
-    if (open && tab === 'stock' && photos.length === 0 && !loading && !errorMsg) {
-      void searchOnlinePhotos(query);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, tab]);
+    let cancelled = false;
+    fetchWikimediaPhotos('modern architecture')
+      .then((parsed) => {
+        if (!cancelled) {
+          setPhotos(parsed);
+          setErrorMsg(null);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : 'Unable to fetch online stock photos.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const categories = ['Architecture', 'Nature', 'Workspace', 'Laboratory', 'Ocean', 'Minimalist'];
 
@@ -1178,7 +1219,7 @@ export const StockMediaModal: React.FC<{
   });
 
   return (
-    <ModalShell open={open} onClose={onClose} title="Stock Images, Vector Illustrations & Clipart" width={820}>
+    <ModalShell open onClose={onClose} title="Stock Images, Vector Illustrations & Clipart" width={820}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* Top Mode Tabs + Placement Controls */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
