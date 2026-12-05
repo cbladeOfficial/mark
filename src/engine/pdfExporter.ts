@@ -23,6 +23,7 @@ declare global {
         activeLocale: string;
       }>;
       setTitleBarOverlay?: (opts: { symbolColor: string }) => Promise<{ ok: boolean }>;
+      openDocs?: () => Promise<boolean>;
     };
   }
 }

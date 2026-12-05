@@ -9,7 +9,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node -e \"const fs=require('fs');if(fs.existsSync('docs/index.html')){fs.mkdirSync('dist/docs',{recursive:true});fs.copyFileSync('docs/index.html','dist/docs/index.html');}\"",
     "lint": "oxlint",
     "preview": "vite preview",
     "electron:dev": "concurrently -k \"vite --port 5173 --strictPort\" \"wait-on http://localhost:5173 && electron . --dev-url=http://localhost:5173\"",
@@ -29,7 +29,14 @@
       "dist/**/*",
       "electron/**/*",
       "build/**/*",
+      "docs/**/*",
       "public/favicon.svg"
+    ],
+    "extraResources": [
+      {
+        "from": "docs",
+        "to": "docs"
+      }
     ],
     "win": {
       "icon": "build/icon.ico",

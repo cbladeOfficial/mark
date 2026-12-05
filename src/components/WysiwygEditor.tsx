@@ -45,6 +45,8 @@ interface WysiwygEditorProps {
   onEditFieldChip: (el: HTMLElement, initialExpr: string) => void;
   onOpenImageModal?: () => void;
   onStepFontSize?: (dir: 1 | -1) => void;
+  onOpenHeaderFooterModal?: () => void;
+  onOpenAiMedia?: (tab: 'finder' | 'generator' | 'diagram', contextText: string) => void;
 }
 
 export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>(
@@ -68,6 +70,8 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       onEditFieldChip,
       onOpenImageModal,
       onStepFontSize,
+      onOpenHeaderFooterModal,
+      onOpenAiMedia,
     },
     ref
   ) => {
@@ -1005,6 +1009,12 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
           );
           return;
         }
+        case 'aiFindImage':
+          onOpenAiMedia?.('finder', selectedText.trim());
+          return;
+        case 'aiGenerateImage':
+          onOpenAiMedia?.('generator', selectedText.trim());
+          return;
         case 'tableRowAbove':
         case 'tableRowBelow':
         case 'tableColRight':
@@ -1192,15 +1202,18 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
               />
             )}
 
-            {/* Header Preview */}
+            {/* Header Preview (Click to customize) */}
             {header.enabled && (
               <div
                 className="doc-page-header"
+                onClick={() => onOpenHeaderFooterModal?.()}
+                title="Click to edit or disable Page Header"
                 style={{
                   fontSize: `${header.fontSizePt}pt`,
                   color: header.color,
                   borderBottom: header.showBorder ? '1px solid #E5E7EB' : 'none',
                   marginBottom: 10,
+                  cursor: onOpenHeaderFooterModal ? 'pointer' : 'default',
                 }}
               >
                 <span>{resolveTemplateString(header.left, headerFooterCtx)}</span>
@@ -1315,15 +1328,18 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
               )}
             </div>
 
-            {/* Footer Preview */}
+            {/* Footer Preview (Click to customize or disable) */}
             {footer.enabled && (
               <div
                 className="doc-page-footer"
+                onClick={() => onOpenHeaderFooterModal?.()}
+                title="Click to customize or disable Footer (including 'Mark Document')"
                 style={{
                   fontSize: `${footer.fontSizePt}pt`,
                   color: footer.color,
                   borderTop: footer.showBorder ? '1px solid #E5E7EB' : 'none',
                   marginTop: 12,
+                  cursor: onOpenHeaderFooterModal ? 'pointer' : 'default',
                 }}
               >
                 <span>{resolveTemplateString(footer.left, headerFooterCtx)}</span>

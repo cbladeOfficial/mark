@@ -15,10 +15,11 @@ interface MarkdownEditorProps {
   spellcheckEnabled?: boolean;
   spellcheckLocale?: string;
   onStepFontSize?: (dir: 1 | -1) => void;
+  onOpenAiMedia?: (tab: 'finder' | 'generator' | 'diagram', contextText: string) => void;
 }
 
 export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorProps>(
-  ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US', onStepFontSize }, ref) => {
+  ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US', onStepFontSize, onOpenAiMedia }, ref) => {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const gutterRef = useRef<HTMLDivElement | null>(null);
     const [showFind, setShowFind] = useState(false);
@@ -345,13 +346,19 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             'Callout text'
           );
           return;
+        case 'aiFindImage':
+          onOpenAiMedia?.('finder', selected.trim());
+          return;
+        case 'aiGenerateImage':
+          onOpenAiMedia?.('generator', selected.trim());
+          return;
         default:
           return;
       }
     };
 
     const quickSnippets = [
-      { label: '+ Page Break', code: '\n<!-- pagebreak -->\n\n' },
+      { label: '+ Page Break (Ctrl+Enter)', code: '\n<!-- pagebreak -->\n\n' },
       { label: '+ <div align="center">', code: '\n<div align="center">\n  Centered content\n</div>\n' },
       { label: '+ <font>', code: '<font family="Arial" size="18pt" style="bold">Styled Heading</font>' },
       { label: '+ CSS Box', code: '\n<div bgcolor="#F5F2EB" border-color="#14532D" border-radius="10px" padding="14px">\n  Callout text\n</div>\n' },
@@ -365,6 +372,8 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
           display: 'flex',
           flexDirection: 'column',
           height: '100%',
+          minHeight: 0,
+          overflow: 'hidden',
           background: 'var(--ui-surface-elevated)',
           borderRight: '1px solid var(--ui-border)',
         }}
@@ -474,7 +483,7 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
         )}
 
         {/* Code Editor Surface */}
-        <div style={{ display: 'flex', flex: 1, minHeight: 0, position: 'relative' }}>
+        <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative' }}>
           <div
             ref={gutterRef}
             aria-hidden="true"
@@ -490,6 +499,7 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
               borderRight: '1px solid var(--ui-border)',
               overflow: 'hidden',
               userSelect: 'none',
+              flexShrink: 0,
             }}
           >
             {Array.from({ length: lineCount }).map((_, idx) => (
@@ -507,9 +517,12 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             spellCheck={spellcheckEnabled}
             lang={spellcheckLocale}
             aria-label="Markdown, HTML, and LaTeX Source Editor"
-            placeholder="Paste or type Markdown, HTML (<div align=center>, <font family='arial' size='18pt' style='bold'>), CSS styles, LaTeX ($...$, $$...$$), <!-- pagebreak -->, or {{page}}..."
+            placeholder="Paste or type Markdown, HTML (<div align=center>, <font family='arial' size='18pt' style='bold'>), CSS styles, LaTeX ($...$, $$...$$), <!-- pagebreak --> or Ctrl+Enter, or {{page}}..."
             style={{
               flex: 1,
+              height: '100%',
+              minHeight: 0,
+              overflow: 'auto',
               border: 'none',
               outline: 'none',
               resize: 'none',

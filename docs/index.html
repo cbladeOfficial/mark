@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mark Documentation — Official User Guide</title>
+    <style>
+      :root {
+        --bg: #faf8f3;
+        --surface: #ffffff;
+        --surface-muted: #f3efe6;
+        --primary: #14532d;
+        --primary-soft: rgba(20, 83, 45, 0.09);
+        --secondary: #b45309;
+        --text: #1c1b18;
+        --muted: #5c584f;
+        --border: #ddd6c7;
+        --code-bg: #1e293b;
+        --code-text: #f8fafc;
+        --radius: 10px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.65;
+      }
+
+      a {
+        color: var(--primary);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--primary);
+        color: #faf8f3;
+        padding: 0 24px;
+        height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 17px;
+        letter-spacing: -0.01em;
+      }
+
+      .brand-badge {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #faf8f3;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .search-box {
+        height: 32px;
+        width: 240px;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+        padding: 0 10px;
+        font-size: 13px;
+        outline: none;
+      }
+      .search-box::placeholder {
+        color: rgba(250, 248, 243, 0.72);
+      }
+      .search-box:focus {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: #ffffff;
+      }
+
+      .layout {
+        max-width: 1280px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: 270px 1fr;
+        gap: 28px;
+        padding: 28px 24px 64px;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          position: static !important;
+        }
+        .search-box {
+          width: 150px;
+        }
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 78px;
+        align-self: start;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+        max-height: calc(100vh - 104px);
+        overflow-y: auto;
+      }
+
+      .sidebar-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 0 0 10px;
+      }
+
+      .nav-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .nav-link {
+        display: block;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--text);
+      }
+      .nav-link:hover,
+      .nav-link.active {
+        background: var(--primary-soft);
+        color: var(--primary);
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .content {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+      }
+
+      .hero {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 5px solid var(--primary);
+        border-radius: var(--radius);
+        padding: 28px 30px;
+      }
+
+      .hero h1 {
+        margin: 0 0 8px;
+        font-size: 30px;
+        line-height: 1.2;
+        color: var(--primary);
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .doc-section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px 28px;
+        scroll-margin-top: 76px;
+      }
+
+      .doc-section.hidden-by-search {
+        display: none;
+      }
+
+      .doc-section h2 {
+        margin: 0 0 12px;
+        font-size: 21px;
+        color: var(--primary);
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 8px;
+      }
+
+      .doc-section h3 {
+        margin: 18px 0 8px;
+        font-size: 15.5px;
+        color: var(--text);
+      }
+
+      .doc-section p,
+      .doc-section li {
+        font-size: 14px;
+        color: #2c2a26;
+      }
+
+      code {
+        font-family: Consolas, 'JetBrains Mono', monospace;
+        font-size: 12.5px;
+        background: var(--surface-muted);
+        padding: 2px 6px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+      }
+
+      pre {
+        background: var(--code-bg);
+        color: var(--code-text);
+        padding: 14px 16px;
+        border-radius: 8px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 10px 0;
+      }
+
+      pre code {
+        background: none;
+        border: none;
+        padding: 0;
+        color: inherit;
+      }
+
+      kbd {
+        display: inline-block;
+        font-family: Consolas, monospace;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 7px;
+        background: #ffffff;
+        color: #1f2937;
+        border: 1px solid #d1d5db;
+        border-bottom-width: 2px;
+        border-radius: 4px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0;
+        font-size: 13.5px;
+      }
+
+      th,
+      td {
+        border: 1px solid var(--border);
+        padding: 9px 12px;
+        text-align: left;
+      }
+
+      th {
+        background: var(--surface-muted);
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      .callout {
+        padding: 12px 16px;
+        border-radius: 8px;
+        background: var(--primary-soft);
+        border: 1px solid rgba(20, 83, 45, 0.25);
+        margin: 12px 0;
+        font-size: 13.5px;
+      }
+
+      .callout.amber {
+        background: rgba(180, 83, 9, 0.08);
+        border-color: rgba(180, 83, 9, 0.28);
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+        margin: 12px 0;
+      }
+
+      .card {
+        padding: 14px 16px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+      }
+
+      .card h4 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        color: var(--primary);
+      }
+
+      .card p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      footer.doc-foot {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="3" y="2" width="22" height="28" rx="4" fill="#FAF8F3" />
+          <path d="M9 10h10M9 15h10M9 20h6" stroke="#14532D" stroke-width="2.4" stroke-linecap="round" />
+          <circle cx="23.5" cy="23.5" r="6" fill="#B45309" />
+          <path d="M21 23.5l1.6 1.6 3.1-3.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Mark Documentation</span>
+        <span class="brand-badge">v1.0.0 · BladeWorks</span>
+      </div>
+      <div class="topbar-actions">
+        <input
+          id="doc-search"
+          type="search"
+          class="search-box"
+          placeholder="Filter sections & keywords..."
+          aria-label="Filter documentation"
+        />
+        <a
+          href="https://github.com/cbladeOfficial/mark"
+          target="_blank"
+          rel="noopener noreferrer"
+          style="color: #faf8f3; font-size: 13px; font-weight: 600"
+        >
+          GitHub Repository
+        </a>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Documentation Navigation">
+        <h2 class="sidebar-title">Table of Contents</h2>
+        <ul class="nav-list" id="toc-list">
+          <li><a class="nav-link" href="#overview">1. Overview &amp; Installation</a></li>
+          <li><a class="nav-link" href="#workspace">2. Workspace &amp; View Modes</a></li>
+          <li><a class="nav-link" href="#shortcuts">3. Keyboard Shortcuts</a></li>
+          <li><a class="nav-link" href="#markdown-html">4. Markdown, Line Breaks &amp; HTML</a></li>
+          <li><a class="nav-link" href="#page-breaks">5. Manual Page Breaks &amp; Pagination</a></li>
+          <li><a class="nav-link" href="#headers-footers">6. Headers, Footers &amp; Defaults</a></li>
+          <li><a class="nav-link" href="#images-resize">7. Images &amp; Mouse Resizing</a></li>
+          <li><a class="nav-link" href="#shapes-diagrams">8. Drawing Shapes &amp; Diagrams</a></li>
+          <li><a class="nav-link" href="#ai-media">9. AI Image Finder &amp; Generator</a></li>
+          <li><a class="nav-link" href="#context-menu">10. Right-Click Context Menu</a></li>
+          <li><a class="nav-link" href="#latex-fields">11. LaTeX &amp; Dynamic Expressions</a></li>
+          <li><a class="nav-link" href="#customization">12. Themes, Spellcheck &amp; Projects</a></li>
+          <li><a class="nav-link" href="#export">13. Printing &amp; PDF Export</a></li>
+        </ul>
+      </aside>
+
+      <main class="content">
+        <div class="hero">
+          <h1>Mark — Complete Application Reference</h1>
+          <p>
+            Official local and online manual for <strong>Mark</strong> by BladeWorks: paginated WYSIWYG and Markdown authoring, rich HTML/CSS layout, LaTeX math, interactive drawing shapes, AI visual tools, and desktop PDF export.
+          </p>
+        </div>
+
+        <section class="doc-section" id="overview">
+          <h2>1. Overview &amp; Installation</h2>
+          <p>
+            Mark combines a familiar ribbon-driven document editor with raw Markdown, rich HTML formatting tags, KaTeX mathematical typesetting, and automatic physical page measurement (A4, Letter, Legal, A5, Portrait/Landscape).
+          </p>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Windows Desktop</h4>
+              <p>Run <code>Mark Setup 1.0.0.exe</code> for a standard NSIS installer with Start Menu and Desktop shortcuts, or run portable <code>Mark 1.0.0.exe</code> without installation. This guide is installed locally in <code>resources/docs/index.html</code>.</p>
+            </div>
+            <div class="card">
+              <h4>macOS &amp; Linux</h4>
+              <p>Download <code>.dmg</code> / <code>.zip</code> for macOS or <code>.AppImage</code> / <code>.deb</code> for Linux from the GitHub Releases page.</p>
+            </div>
+          </div>
+          <p>
+            You can open this guide offline anytime inside Mark from <strong>File &rarr; Documentation &amp; Guide</strong>, <strong>View &rarr; User Guide</strong>, or <strong>About Mark &rarr; Documentation</strong>.
+          </p>
+        </section>
+
+        <section class="doc-section" id="workspace">
+          <h2>2. Workspace &amp; View Modes</h2>
+          <p>Switch seamlessly between four live workspace modes using the Title Bar, the <strong>View</strong> tab, or the bottom Status Bar:</p>
+          <ul>
+            <li><strong>WYSIWYG</strong>: Direct rich editing on a Word-style page sheet with ruler, margin guides, clickable LaTeX chips, clickable headers/footers, and mouse-resizable graphics.</li>
+            <li><strong>Split</strong>: Side-by-side Markdown/HTML/LaTeX source editor on the left and independently scrollable multi-page paginated preview on the right.</li>
+            <li><strong>Markdown</strong>: Full-width monospace code editor with line numbers, snippet bar, Find &amp; Replace (<kbd>Ctrl+F</kbd>), and smart wrapping shortcuts.</li>
+            <li><strong>Pages (Paginated)</strong>: Distraction-free sheet view showing true page breaks, headers, footers, and zoom scaling from 50% to 160%.</li>
+          </ul>
+          <p>
+            Toggle the left sidebar (<strong>Outline &amp; Pages Navigator</strong>) to jump straight to any heading or sheet page.
+          </p>
+        </section>
+
+        <section class="doc-section" id="shortcuts">
+          <h2>3. Keyboard Shortcuts</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Shortcut</th>
+                <th>Action</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Enter</kbd></td>
+                <td>Insert Manual Page Break</td>
+                <td>Works in WYSIWYG, Split, and Markdown modes</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>=</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td>
+                <td>Zoom In / Zoom Out / Reset 100%</td>
+                <td>Works globally across all workspace views</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>&gt;</kbd> / <kbd>&lt;</kbd></td>
+                <td>Increase / Decrease Font Size</td>
+                <td>Also works via <kbd>Ctrl</kbd> + <kbd>]</kbd> / <kbd>[</kbd></td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd></td>
+                <td>Bold / Italic / Underline</td>
+                <td>Wraps selection cleanly in both modes</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd> / <kbd>K</kbd></td>
+                <td>Strikethrough / Keyboard Tag (<code>&lt;kbd&gt;</code>)</td>
+                <td>Formats inline keystroke hints cleanly</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> / <kbd>0</kbd></td>
+                <td>Heading 1 / 2 / 3 / Normal Paragraph</td>
+                <td>Updates Outline navigator immediately</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>L</kbd> / <kbd>E</kbd> / <kbd>R</kbd> / <kbd>J</kbd></td>
+                <td>Align Left / Center / Right / Justify</td>
+                <td>Applies block or HTML alignment</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>M</kbd></td>
+                <td>Open LaTeX Equation Studio</td>
+                <td>Insert inline or display math</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> / <kbd>O</kbd> / <kbd>Q</kbd></td>
+                <td>Bullet List / Numbered List / Blockquote</td>
+                <td>Quick structural formatting</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td>
+                <td>Undo / Redo</td>
+                <td>Also available on the Quick Access Toolbar</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>P</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td>
+                <td>Print / Open PDF Export Studio</td>
+                <td>High-DPI or native OS vector print</td>
+              </tr>
+              <tr>
+                <td><kbd>Ctrl</kbd> + <kbd>D</kbd> / <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd></td>
+                <td>Toggle Design &amp; Theme / New Blank Document</td>
+                <td>Customize workspace instantly</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="doc-section" id="markdown-html">
+          <h2>4. Markdown, Line Breaks &amp; Rich HTML</h2>
+          <h3>Single-Enter Line Breaks</h3>
+          <p>
+            Mark renders single line breaks (<kbd>Enter</kbd>) inside Markdown paragraphs automatically (<code>breaks: true</code>), matching how Word-style lists and multi-line answers appear visually without requiring double trailing spaces.
+          </p>
+          <h3>Rich HTML &amp; Inline CSS Extensions</h3>
+          <p>Mix standard Markdown freely with alignment blocks, custom typography, badges, and callout boxes:</p>
+          <pre><code>&lt;div align="center" bgcolor="#F5F2EB" border-color="#14532D" border-radius="10px" padding="14px"&gt;
+  &lt;font family="Georgia" size="18pt" style="bold"&gt;Custom Banner&lt;/font&gt;
+  Press &lt;kbd&gt;Ctrl&lt;/kbd&gt; + &lt;kbd&gt;Enter&lt;/kbd&gt; to start a new page.
+&lt;/div&gt;</code></pre>
+          <ul>
+            <li><strong><code>&lt;font&gt;</code> tag</strong>: Supports <code>family</code>, <code>size</code> (<code>pt</code>/<code>px</code>), <code>color</code>, <code>bgcolor</code>, and space-separated <code>style="bold italic underline strike"</code>.</li>
+            <li><strong>System Fonts Dropdown</strong>: Desktop builds enumerate all installed OS fonts and preview each font face inside the Font dropdown itself. When a document has no text, the dropdown stays clean showing <code>Font</code>.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="page-breaks">
+          <h2>5. Manual Page Breaks &amp; Pagination</h2>
+          <p>
+            Mark calculates automatic page breaks based on your chosen paper size and margins, and supports explicit manual page breaks anywhere in your document:
+          </p>
+          <ul>
+            <li><strong>Keyboard Shortcut</strong>: Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> in WYSIWYG, Split, or Markdown mode.</li>
+            <li><strong>Markdown Syntax</strong>: Type any of the following on its own line:
+              <pre><code>&lt;!-- pagebreak --&gt;</code></pre>
+              or
+              <pre><code>\pagebreak</code></pre>
+              or
+              <pre><code>\newpage</code></pre>
+            </li>
+            <li><strong>Toolbar / Snippet Bar</strong>: Click <strong>Insert &rarr; Page Break</strong> or <strong>+ Page Break (Ctrl+Enter)</strong> in the Markdown toolbar. Double-click a Page Break divider in WYSIWYG to remove it.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="headers-footers">
+          <h2>6. Headers, Footers &amp; Custom Defaults</h2>
+          <p>
+            Every document supports 3-column Headers and Footers (Left, Center, Right). New documents start with <code>Mark Document</code> in the left footer and <code>Page {{page}} of {{totalPages}}</code> on the right—both are completely customizable or removable.
+          </p>
+          <h3>How to Change or Disable the Footer</h3>
+          <ol>
+            <li>Open <strong>Insert &rarr; Header</strong> / <strong>Footer</strong> (or click directly on any Header or Footer inside the WYSIWYG sheet).</li>
+            <li>Edit or clear the <strong>Left</strong> input to remove or replace <code>Mark Document</code>, or click <strong>Clear Left Text</strong>.</li>
+            <li>Uncheck <strong>Enable Page Footer</strong> (or click <strong>Disable Footer</strong>) to hide footers completely.</li>
+            <li>Check <strong>Save these header &amp; footer preferences as the default for all new documents</strong> before saving so every future blank or template document uses your preference automatically.</li>
+          </ol>
+        </section>
+
+        <section class="doc-section" id="images-resize">
+          <h2>7. Images &amp; Interactive Mouse Resizing</h2>
+          <p>
+            Insert images via URL or file upload (PNG, JPG, WebP, SVG) from <strong>Insert &rarr; Image</strong> or browse Wikimedia Commons and theme-tinted SVG clipart/illustrations via <strong>Insert &rarr; Stock &amp; Art</strong>.
+          </p>
+          <ul>
+            <li><strong>Mouse Resizing (Word Style)</strong>: Click any image or SVG illustration in WYSIWYG to show the 8 circular resize handles and live pixel dimension readout.</li>
+            <li><strong>Corner Handles</strong> (NW, NE, SW, SE): Resize proportionally while preserving aspect ratio.</li>
+            <li><strong>Edge Handles</strong> (N, S, E, W): Adjust width or height independently.</li>
+            <li><strong>Quick Keyboard Delete</strong>: Select an image and press <kbd>Delete</kbd> or <kbd>Backspace</kbd> to remove it cleanly.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="shapes-diagrams">
+          <h2>8. Drawing Shapes &amp; Interactive Diagram Builder</h2>
+          <p>
+            Open <strong>Insert &rarr; Shapes</strong> to create clean vector diagrams and geometric elements that scale sharply in print and PDF output:
+          </p>
+          <ul>
+            <li><strong>Interactive Diagram Builder</strong>: Add rectangles, rounded boxes, circles, decision diamonds, or terminator pills; drag them freely on the grid canvas; customize labels and fill/border colors; connect nodes with labeled directional arrows; or load starter templates (3-Step Flow, Decision Branch, System Architecture).</li>
+            <li><strong>Single Shapes</strong>: Customize text labels, fill/stroke/text colors, and width across 12 vector primitives (including triangles, parallelograms, hexagons, directional arrows, and callout bubbles).</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="ai-media">
+          <h2>9. AI Context Image Finder &amp; Generator</h2>
+          <p>
+            Access AI visual tools from <strong>Insert &rarr; AI Media</strong> or by selecting any text in your document, right-clicking, and choosing <strong>AI Find Image for Selection...</strong> or <strong>AI Generate Image / Diagram...</strong>:
+          </p>
+          <ul>
+            <li><strong>AI Image Finder</strong>: Automatically extracts key concepts from your selected text and lets you refine the search prompt and style filter (Diagram, Science &amp; Lab, Illustration, Minimalist) against Wikimedia Commons open media.</li>
+            <li><strong>AI Image Generator</strong>: Write or customize a full natural-language prompt, pick a visual style and aspect ratio, or optionally connect an OpenAI-compatible image endpoint &amp; API key under <strong>Custom API</strong>.</li>
+            <li><strong>AI Vector Diagram Synthesizer (100% Offline)</strong>: Converts structured prompts (such as <code>Step A -&gt; Step B -&gt; Step C</code>, <code>Compare X vs Y</code>, or cycle/concept prompts) directly into crisp theme-matched vector diagrams with zero network dependency.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="context-menu">
+          <h2>10. Right-Click Selection Context Menu</h2>
+          <p>Whenever text or a graphic is selected in WYSIWYG or Markdown mode, right-clicking opens Mark&apos;s selection menu:</p>
+          <ul>
+            <li><strong>Text Selection</strong>: Mini formatting strip (Bold, Italic, Underline, Strike, Code, Key, Highlight, Clear Format), Clipboard (Cut, Copy, Copy as Markdown, Paste, Paste Plain Text), Turn Into block styles, Alignment, Case conversion (<code>UPPER</code>, <code>lower</code>, <code>Title</code>), Link/LaTeX/Callout wrappers, live Table row/column controls, AI Image/Diagram lookup, and word/character count of the selection.</li>
+            <li><strong>Graphic Selection</strong>: Presets (25%, 50%, 75%, 100%), alignment, Reset Size, Figure Caption editor, Alt Text editor, Rounded Corners toggle, Copy Markup, Replace Image, and Delete Graphic.</li>
+            <li><strong>Spelling Corrections</strong>: Right-clicking an unselected word in Desktop mode opens native OS Hunspell spelling suggestions and dictionary options.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="latex-fields">
+          <h2>11. LaTeX Mathematics &amp; Dynamic Expressions</h2>
+          <div class="callout">
+            Click any rendered equation chip in WYSIWYG to edit its LaTeX source visually with live preview.
+          </div>
+          <ul>
+            <li><strong>Inline Math</strong>: Wrap expressions in single dollars such as <code>$E = mc^2$</code> or <code>\(...\)</code>.</li>
+            <li><strong>Display Math</strong>: Wrap multi-line blocks in <code>$$ ... $$</code>, <code>\[ ... \]</code>, or <code>\begin{align}...\end{align}</code>.</li>
+            <li><strong>Dynamic Page Tokens</strong>: Use <code>{{page}}</code>, <code>{{totalPages}}</code>, <code>{{title}}</code>, <code>{{wordCount}}</code>, <code>{{date}}</code>, <code>{{time}}</code>, <code>{{year}}</code>, or arithmetic expressions like <code>{{getPageNumber() + 1}}</code> anywhere in body content, headers, or footers.</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="customization">
+          <h2>12. Themes, Spellcheck &amp; Project Management</h2>
+          <ul>
+            <li><strong>Design &amp; Theme Studio</strong>: Switch curated studio palettes or customize primary accent, ribbon color, desk background, font scale, and button radius.</li>
+            <li><strong>English Spellchecking</strong>: Automatically resolves system locale (<code>en-US</code>, <code>en-GB</code>, <code>en-AU</code>, <code>en-CA</code>, <code>en-IN</code>) with manual override under <strong>View &rarr; Spellcheck</strong> or the Status Bar locale pill.</li>
+            <li><strong>Saved Projects Hub (File Tab)</strong>: Auto-saves every edit into local storage, with project search, <strong>+ New Blank</strong>, templates, inline <strong>Rename</strong>, <strong>Duplicate</strong>, file import (<code>.md</code>, <code>.txt</code>, <code>.html</code>, <code>.json</code>), and inline-confirmed <strong>Delete</strong> (deleting the final project resets cleanly to a blank document).</li>
+          </ul>
+        </section>
+
+        <section class="doc-section" id="export">
+          <h2>13. Printing &amp; PDF Export</h2>
+          <ul>
+            <li><strong>Native Print / Vector PDF</strong>: Desktop builds support native OS vector printing (<kbd>Ctrl+P</kbd>) and Chromium <code>printToPDF</code> export through <strong>PDF Studio</strong>.</li>
+            <li><strong>Standalone Exports</strong>: Download raw <code>.md</code> Markdown source, self-contained paginated <code>.html</code>, or backup <code>.json</code> project snapshots from <strong>File &rarr; Export &amp; Print</strong>.</li>
+          </ul>
+        </section>
+
+        <footer class="doc-foot">
+          Mark Documentation · Published by BladeWorks · MIT License
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        var searchInput = document.getElementById('doc-search');
+        var sections = Array.prototype.slice.call(document.querySelectorAll('.doc-section'));
+        var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-link'));
+
+        if (searchInput) {
+          searchInput.addEventListener('input', function () {
+            var q = (searchInput.value || '').trim().toLowerCase();
+            sections.forEach(function (sec) {
+              var match = !q || (sec.textContent || '').toLowerCase().indexOf(q) !== -1;
+              sec.classList.toggle('hidden-by-search', !match);
+            });
+          });
+        }
+
+        if ('IntersectionObserver' in window) {
+          var obs = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                  var id = entry.target.getAttribute('id');
+                  navLinks.forEach(function (link) {
+                    link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+                  });
+                }
+              });
+            },
+            { rootMargin: '-20% 0px -65% 0px' }
+          );
+          sections.forEach(function (s) {
+            obs.observe(s);
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

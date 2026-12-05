@@ -6,6 +6,7 @@ A paginated desktop word processor and Markdown studio with WYSIWYG editing, mix
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-14532D.svg?style=flat-square)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/cbladeOfficial/mark?style=flat-square&color=B45309)](https://github.com/cbladeOfficial/mark/releases)
+[![Documentation](https://img.shields.io/badge/Docs-User%20Guide-14532D.svg?style=flat-square)](docs/index.html)
 [![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-374151.svg?style=flat-square)](https://github.com/cbladeOfficial/mark/releases)
 
 </div>
@@ -38,12 +39,16 @@ All projects save automatically to local storage, and documents export directly 
 
 ## Supported markup and layout
 
-- **GitHub Flavored Markdown** — Headings, nested lists, task checkboxes, tables, blockquotes, horizontal rules, inline code, `==highlight==`, and fenced code blocks with syntax highlighting.
+- **GitHub Flavored Markdown** — Headings, nested lists, task checkboxes, single-Enter line breaks (`breaks: true`), tables, blockquotes, horizontal rules, inline code, `==highlight==`, and fenced code blocks with syntax highlighting.
 - **HTML tags and inline CSS attributes** — Supports `<div align="center">`, `<p align="center">`, `<kbd>`, `<figure>`, `<figcaption>`, inline `<svg>`, and `<font family="arial" size="18pt" style="bold underline" color="#...">`, alongside `bgcolor`, `border-color`, `border-radius`, `padding`, and standard `style="..."` CSS.
 - **LaTeX math (KaTeX)** — Inline `$...$` and `\(...\)`, display `$$...$$` and `\[...\]`, and environments such as `equation`, `align`, `gather`, and `bmatrix`.
-- **Page breaks and overflow pagination** — Insert `<!-- pagebreak -->`, `\pagebreak`, or `<pagebreak />` to start a new physical page. Long sections flow onto subsequent pages based on page dimensions and margins.
-- **Dynamic page expressions** — Insert `{{page}}`, `{{totalPages}}`, `{{getPageNumber()}}`, `{{getTotalPages()}}`, conditionals (`{{page === 1 ? "Cover" : "Page " + page}}`), `{{title}}`, `{{wordCount}}`, and `{{date}}` anywhere in a page, header, or footer.
+- **Page breaks and overflow pagination** — Press `Ctrl+Enter` or insert `<!-- pagebreak -->`, `\pagebreak`, `\newpage`, or `<pagebreak />` to start a new physical page. Long sections flow onto subsequent pages based on page dimensions and margins.
+- **Customizable Headers & Footers** — Edit or disable `Mark Document`, configure Left/Center/Right tokens (`{{page}}`, `{{totalPages}}`, `{{title}}`, `{{date}}`), and save preferences as the default for all new documents.
+- **Shapes, Interactive Diagrams & Mouse Resizing** — Draw quick vector shapes and multi-node connected diagrams (`Insert -> Shapes`), and drag 8 MS-Word-style handles to resize images and SVG graphics interactively.
+- **AI Image Finder & Diagram Generator** — Right-click selected text (or open `Insert -> AI Media`) to find context-relevant images, generate images from custom prompts, or synthesize vector diagrams offline.
+- **Right-click selection context menu** — Rich context menu for selected text (mini format strip, case conversion, alignment, `Copy as Markdown`, LaTeX/callout wrapping, table operations) and graphics.
 - **Stock images, SVG, and clipart** — Insert local PNG, JPG, or SVG files, search online stock photography, or insert color-customizable vector illustrations and clipart badges.
+- **Full Documentation Website** — Complete offline and repository reference available in [docs/index.html](docs/index.html), also installed locally with desktop builds (`File -> Documentation & Guide`, `View -> User Guide`).
 - **English spell checking** — Uses the system locale (with automatic regional detection for `en-US`, `en-GB`, `en-AU`, `en-CA`, and `en-IN`) across both WYSIWYG and Markdown editors, with right-click spelling suggestions and custom dictionary support in the desktop app.
 
 ## Installation

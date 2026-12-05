@@ -53,6 +53,9 @@ import {
   Images,
   SlidersHorizontal,
   SpellCheck,
+  Shapes,
+  Wand2,
+  BookOpen,
 } from 'lucide-react';
 import { FontPickerDropdown } from './FontPickerDropdown';
 import type {
@@ -124,6 +127,8 @@ interface RibbonProps {
   onOpenJsFieldModal: () => void;
   onOpenImageModal: () => void;
   onOpenStockMediaModal: () => void;
+  onOpenShapesModal: () => void;
+  onOpenAiMediaModal: () => void;
   onOpenThemeDialog: () => void;
   uiTheme: UIThemeConfig;
   showRuler: boolean;
@@ -138,6 +143,7 @@ interface RibbonProps {
   onZoomChange: (z: number) => void;
   onPrint: () => void;
   onOpenPdfStudio: () => void;
+  onOpenDocs: () => void;
   activeFormats: {
     bold: boolean;
     italic: boolean;
@@ -174,6 +180,8 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onOpenJsFieldModal,
   onOpenImageModal,
   onOpenStockMediaModal,
+  onOpenShapesModal,
+  onOpenAiMediaModal,
   onOpenThemeDialog,
   uiTheme,
   showRuler,
@@ -188,6 +196,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onZoomChange,
   onPrint,
   onOpenPdfStudio,
+  onOpenDocs,
   activeFormats,
 }) => {
   const [textColor, setTextColor] = React.useState('#7F1D1D');
@@ -644,6 +653,24 @@ export const Ribbon: React.FC<RibbonProps> = ({
                   <button
                     type="button"
                     className="ribbon-tool-tall"
+                    onClick={onOpenShapesModal}
+                    title="Insert Drawing Shapes & Custom Diagrams"
+                  >
+                    <Shapes size={18} strokeWidth={1.75} />
+                    <span>Shapes</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-tool-tall"
+                    onClick={onOpenAiMediaModal}
+                    title="AI Image Finder, Generator & Diagram Synthesizer"
+                  >
+                    <Wand2 size={18} strokeWidth={1.75} />
+                    <span>AI Media</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ribbon-tool-tall"
                     onClick={() => onCommand({ type: 'link' })}
                     title="Insert Hyperlink"
                   >
@@ -1033,8 +1060,17 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     <FileDown size={18} strokeWidth={1.75} />
                     <span>PDF Studio</span>
                   </button>
+                  <button
+                    type="button"
+                    className="ribbon-tool-tall"
+                    onClick={onOpenDocs}
+                    title="Open Complete Local Documentation & User Guide"
+                  >
+                    <BookOpen size={18} strokeWidth={1.75} />
+                    <span>User Guide</span>
+                  </button>
                 </div>
-                <div className="ribbon-group-label">Output</div>
+                <div className="ribbon-group-label">Output &amp; Help</div>
               </div>
             </>
           )}

@@ -14,6 +14,7 @@ import {
   Globe,
   Shapes,
   Sticker,
+  BookOpen,
 } from 'lucide-react';
 import type {
   HeaderFooterConfig,
@@ -32,9 +33,14 @@ import { evaluatePageExpression } from '../engine/expressionEvaluator';
 import { PaginatedViewer } from './PaginatedViewer';
 import { VECTOR_ASSETS } from '../data/stockIllustrations';
 import { FontPickerDropdown } from './FontPickerDropdown';
-import { DEFAULT_TOOLBAR_PREFS } from '../storage/projectStore';
+import {
+  DEFAULT_TOOLBAR_PREFS,
+  DEFAULT_HEADER,
+  DEFAULT_FOOTER,
+  saveDefaultHeaderFooter,
+} from '../storage/projectStore';
 
-const ModalShell: React.FC<{
+export const ModalShell: React.FC<{
   open: boolean;
   onClose: () => void;
   title: string;
@@ -738,74 +744,161 @@ const HeaderFooterModalBody: React.FC<{
 }> = ({ header, footer, onClose, onSave }) => {
   const [h, setH] = useState(header);
   const [f, setF] = useState(footer);
+  const [saveAsDefault, setSaveAsDefault] = useState(false);
 
   return (
-    <ModalShell open onClose={onClose} title="Page Header & Footer Setup" width={580}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <ModalShell open onClose={onClose} title="Page Header & Footer Setup" width={620}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <p style={{ margin: 0, fontSize: 12, color: 'var(--ui-text-muted)' }}>
-          Use dynamic tokens like <code>{'{{page}}'}</code>, <code>{'{{totalPages}}'}</code>, <code>{'{{title}}'}</code>, or <code>{'{{date}}'}</code>.
+          Customize left, center, and right slots using <code>{'{{page}}'}</code>, <code>{'{{totalPages}}'}</code>, <code>{'{{title}}'}</code>, <code>{'{{date}}'}</code>, or plain custom text.
         </p>
 
         {/* Header */}
         <div style={{ padding: 12, border: '1px solid var(--ui-border)', borderRadius: 'var(--radius-md)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
             <label style={{ fontWeight: 700, fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" checked={h.enabled} onChange={(e) => setH({ ...h, enabled: e.target.checked })} />
               Enable Page Header
             </label>
-            <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <input
-                type="checkbox"
-                checked={h.showOnFirstPage}
-                onChange={(e) => setH({ ...h, showOnFirstPage: e.target.checked })}
-              />
-              Show on Page 1
-            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <input
+                  type="checkbox"
+                  checked={h.showBorder}
+                  onChange={(e) => setH({ ...h, showBorder: e.target.checked })}
+                />
+                Divider Line
+              </label>
+              <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <input
+                  type="checkbox"
+                  checked={h.showOnFirstPage}
+                  onChange={(e) => setH({ ...h, showOnFirstPage: e.target.checked })}
+                />
+                Show on Page 1
+              </label>
+            </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-            <input className="ribbon-input" placeholder="Left" value={h.left} onChange={(e) => setH({ ...h, left: e.target.value })} />
-            <input className="ribbon-input" placeholder="Center" value={h.center} onChange={(e) => setH({ ...h, center: e.target.value })} />
-            <input className="ribbon-input" placeholder="Right" value={h.right} onChange={(e) => setH({ ...h, right: e.target.value })} />
+            <input className="ribbon-input" placeholder="Left header" aria-label="Left header text" value={h.left} onChange={(e) => setH({ ...h, left: e.target.value })} />
+            <input className="ribbon-input" placeholder="Center header" aria-label="Center header text" value={h.center} onChange={(e) => setH({ ...h, center: e.target.value })} />
+            <input className="ribbon-input" placeholder="Right header" aria-label="Right header text" value={h.right} onChange={(e) => setH({ ...h, right: e.target.value })} />
           </div>
         </div>
 
         {/* Footer */}
         <div style={{ padding: 12, border: '1px solid var(--ui-border)', borderRadius: 'var(--radius-md)' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
             <label style={{ fontWeight: 700, fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} />
               Enable Page Footer
             </label>
-            <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <input
-                type="checkbox"
-                checked={f.showOnFirstPage}
-                onChange={(e) => setF({ ...f, showOnFirstPage: e.target.checked })}
-              />
-              Show on Page 1
-            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <input
+                  type="checkbox"
+                  checked={f.showBorder}
+                  onChange={(e) => setF({ ...f, showBorder: e.target.checked })}
+                />
+                Divider Line
+              </label>
+              <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <input
+                  type="checkbox"
+                  checked={f.showOnFirstPage}
+                  onChange={(e) => setF({ ...f, showOnFirstPage: e.target.checked })}
+                />
+                Show on Page 1
+              </label>
+            </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-            <input className="ribbon-input" placeholder="Left" value={f.left} onChange={(e) => setF({ ...f, left: e.target.value })} />
-            <input className="ribbon-input" placeholder="Center" value={f.center} onChange={(e) => setF({ ...f, center: e.target.value })} />
-            <input className="ribbon-input" placeholder="Right" value={f.right} onChange={(e) => setF({ ...f, right: e.target.value })} />
+            <input className="ribbon-input" placeholder="Left footer (e.g. blank or title)" aria-label="Left footer text" value={f.left} onChange={(e) => setF({ ...f, left: e.target.value })} />
+            <input className="ribbon-input" placeholder="Center footer" aria-label="Center footer text" value={f.center} onChange={(e) => setF({ ...f, center: e.target.value })} />
+            <input className="ribbon-input" placeholder="Right footer (e.g. Page {{page}} of {{totalPages}})" aria-label="Right footer text" value={f.right} onChange={(e) => setF({ ...f, right: e.target.value })} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="ui-btn"
+              style={{ fontSize: 11.5, border: '1px solid var(--ui-border)' }}
+              onClick={() => setF({ ...f, left: '' })}
+            >
+              Clear Left Text
+            </button>
+            <button
+              type="button"
+              className="ui-btn"
+              style={{ fontSize: 11.5, border: '1px solid var(--ui-border)' }}
+              onClick={() => setF({ ...f, enabled: false })}
+            >
+              Disable Footer
+            </button>
+            <button
+              type="button"
+              className="ui-btn"
+              style={{ fontSize: 11.5, border: '1px solid var(--ui-border)' }}
+              onClick={() => setF({ ...f, enabled: true, left: '{{title}}', center: '', right: 'Page {{page}} of {{totalPages}}' })}
+            >
+              Use Document Title + Page #
+            </button>
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button type="button" className="ui-btn" onClick={onClose}>
-            Cancel
-          </button>
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: 12.5,
+            fontWeight: 600,
+            padding: '8px 10px',
+            borderRadius: 'var(--radius-sm)',
+            background: 'var(--ui-surface)',
+            border: '1px solid var(--ui-border)',
+            cursor: 'pointer',
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={saveAsDefault}
+            onChange={(e) => setSaveAsDefault(e.target.checked)}
+          />
+          <span>Save these header &amp; footer preferences as the default for all new documents</span>
+        </label>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
           <button
             type="button"
-            className="ui-btn ui-btn-solid"
+            className="ui-btn"
+            style={{ border: '1px solid var(--ui-border)' }}
             onClick={() => {
-              onSave(h, f);
-              onClose();
+              setH({ ...DEFAULT_HEADER });
+              setF({ ...DEFAULT_FOOTER });
+              saveDefaultHeaderFooter({ ...DEFAULT_HEADER }, { ...DEFAULT_FOOTER });
             }}
           >
-            Save Header &amp; Footer
+            <RotateCcw size={13} />
+            <span>Reset Built-In Defaults</span>
           </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="ui-btn" onClick={onClose}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="ui-btn ui-btn-solid"
+              onClick={() => {
+                if (saveAsDefault) {
+                  saveDefaultHeaderFooter(h, f);
+                }
+                onSave(h, f);
+                onClose();
+              }}
+            >
+              Save Header &amp; Footer
+            </button>
+          </div>
         </div>
       </div>
     </ModalShell>
@@ -1432,7 +1525,8 @@ const StockMediaModalBody: React.FC<{
 export const AboutModal: React.FC<{
   open: boolean;
   onClose: () => void;
-}> = ({ open, onClose }) => (
+  onOpenDocs?: () => void;
+}> = ({ open, onClose, onOpenDocs }) => (
   <ModalShell open={open} onClose={onClose} title="About Mark" width={420}>
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 12, padding: '8px 6px' }}>
       <svg width="52" height="52" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -1467,9 +1561,25 @@ export const AboutModal: React.FC<{
         </div>
       </div>
 
-      <button type="button" className="ui-btn ui-btn-solid" onClick={onClose}>
-        Close
-      </button>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {onOpenDocs && (
+          <button
+            type="button"
+            className="ui-btn"
+            style={{ border: '1px solid var(--ui-border)' }}
+            onClick={() => {
+              onClose();
+              onOpenDocs();
+            }}
+          >
+            <BookOpen size={14} strokeWidth={1.75} />
+            <span>Documentation</span>
+          </button>
+        )}
+        <button type="button" className="ui-btn ui-btn-solid" onClick={onClose}>
+          Close
+        </button>
+      </div>
     </div>
   </ModalShell>
 );

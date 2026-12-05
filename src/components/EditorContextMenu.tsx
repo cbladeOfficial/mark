@@ -38,6 +38,7 @@ import {
   CheckSquare,
   AArrowUp,
   AArrowDown,
+  Wand2,
 } from 'lucide-react';
 
 export type ContextMenuAction =
@@ -67,6 +68,8 @@ export type ContextMenuAction =
   | { type: 'link' }
   | { type: 'wrapLatex' }
   | { type: 'wrapBox' }
+  | { type: 'aiFindImage' }
+  | { type: 'aiGenerateImage' }
   | { type: 'tableRowAbove' }
   | { type: 'tableRowBelow' }
   | { type: 'tableColRight' }
@@ -409,6 +412,12 @@ export const EditorContextMenu: React.FC<ContextMenuProps> = ({
           <MenuItemRow icon={<Link2 size={14} />} label="Insert / Edit Link" shortcut="Ctrl+K" onClick={() => trigger({ type: 'link' })} />
           <MenuItemRow icon={<Sigma size={14} />} label="Wrap as LaTeX Equation" onClick={() => trigger({ type: 'wrapLatex' })} />
           <MenuItemRow icon={<SquareCode size={14} />} label="Wrap in Callout Box" onClick={() => trigger({ type: 'wrapBox' })} />
+
+          <div style={dividerStyle} />
+
+          {/* AI Context Media & Diagram Actions */}
+          <MenuItemRow icon={<ImageIcon size={14} />} label="AI Find Image for Selection..." onClick={() => trigger({ type: 'aiFindImage' })} />
+          <MenuItemRow icon={<Wand2 size={14} />} label="AI Generate Image / Diagram..." onClick={() => trigger({ type: 'aiGenerateImage' })} />
 
           {editorKind === 'wysiwyg' && hasTable && (
             <>

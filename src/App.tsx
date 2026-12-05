@@ -58,6 +58,8 @@ import {
   StyledBoxModal,
   TableModal,
 } from './components/Modals';
+import { ShapesModal } from './components/ShapesModal';
+import { AIMediaModal } from './components/AIMediaModal';
 
 export function App() {
   const [projects, setProjects] = useState<MarkProject[]>(() => loadProjects());
@@ -93,6 +95,12 @@ export function App() {
   const [tableModalOpen, setTableModalOpen] = useState(false);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [stockMediaOpen, setStockMediaOpen] = useState(false);
+  const [shapesModalOpen, setShapesModalOpen] = useState(false);
+  const [aiMediaState, setAiMediaState] = useState<{
+    open: boolean;
+    tab: 'finder' | 'generator' | 'diagram';
+    contextText: string;
+  }>({ open: false, tab: 'finder', contextText: '' });
   const [aboutOpen, setAboutOpen] = useState(false);
   const [customizeToolbarOpen, setCustomizeToolbarOpen] = useState(false);
   const [spellcheckModalOpen, setSpellcheckModalOpen] = useState(false);
@@ -711,6 +719,16 @@ export function App() {
     setSaveState('saved');
   };
 
+  const openDocumentation = () => {
+    if (window.markDesktop?.isElectron && window.markDesktop.openDocs) {
+      void window.markDesktop.openDocs().then((ok) => {
+        if (!ok) window.open('./docs/index.html', '_blank', 'noopener,noreferrer');
+      });
+      return;
+    }
+    window.open('./docs/index.html', '_blank', 'noopener,noreferrer');
+  };
+
   if (!activeProject) return null;
 
   return (
@@ -783,6 +801,14 @@ export function App() {
         }}
         onOpenImageModal={() => setImageModalOpen(true)}
         onOpenStockMediaModal={() => setStockMediaOpen(true)}
+        onOpenShapesModal={() => setShapesModalOpen(true)}
+        onOpenAiMediaModal={() =>
+          setAiMediaState({
+            open: true,
+            tab: 'finder',
+            contextText: activeProject.title || activeProject.content.slice(0, 180),
+          })
+        }
         onOpenThemeDialog={() => setThemeDrawerOpen(true)}
         uiTheme={uiTheme}
         showRuler={showRuler}
@@ -797,6 +823,7 @@ export function App() {
         onZoomChange={setZoom}
         onPrint={() => printDocument(activeProject)}
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
+        onOpenDocs={openDocumentation}
         activeFormats={activeFormats}
       />
 
@@ -847,6 +874,10 @@ export function App() {
               }}
               onOpenImageModal={() => setImageModalOpen(true)}
               onStepFontSize={stepFontSize}
+              onOpenHeaderFooterModal={() => setHeaderFooterOpen(true)}
+              onOpenAiMedia={(tab, contextText) =>
+                setAiMediaState({ open: true, tab, contextText })
+              }
             />
           )}
 
@@ -859,11 +890,14 @@ export function App() {
               spellcheckEnabled={spellcheckPrefs.enabled}
               spellcheckLocale={activeSpellLocale}
               onStepFontSize={stepFontSize}
+              onOpenAiMedia={(tab, contextText) =>
+                setAiMediaState({ open: true, tab, contextText })
+              }
             />
           )}
 
           {viewMode === 'split' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', flex: 1, minHeight: 0 }}>
+            <div className="split-workspace">
               <MarkdownEditor
                 key={activeProject.id}
                 ref={markdownRef}
@@ -872,6 +906,9 @@ export function App() {
                 spellcheckEnabled={spellcheckPrefs.enabled}
                 spellcheckLocale={activeSpellLocale}
                 onStepFontSize={stepFontSize}
+                onOpenAiMedia={(tab, contextText) =>
+                  setAiMediaState({ open: true, tab, contextText })
+                }
               />
               <PaginatedViewer
                 pages={pagination.pages}
@@ -948,6 +985,7 @@ export function App() {
         onExportHtml={() => downloadStandaloneHtml(activeProject, pagination.pages)}
         onExportProjectJson={() => downloadProjectJson(activeProject)}
         onOpenAbout={() => setAboutOpen(true)}
+        onOpenDocs={openDocumentation}
       />
 
       {/* Studio Modals & Customizers */}
@@ -990,9 +1028,28 @@ export function App() {
         onInsertSvgMarkup={handleInsertSvgMarkup}
       />
 
+      <ShapesModal
+        open={shapesModalOpen}
+        defaultAccent={uiTheme.primary}
+        onClose={() => setShapesModalOpen(false)}
+        onInsertSvgMarkup={handleInsertSvgMarkup}
+      />
+
+      <AIMediaModal
+        open={aiMediaState.open}
+        initialTab={aiMediaState.tab}
+        initialContext={aiMediaState.contextText}
+        defaultAccent={uiTheme.primary}
+        defaultSecondary={uiTheme.secondary}
+        onClose={() => setAiMediaState((s) => ({ ...s, open: false }))}
+        onInsertImage={handleInsertImage}
+        onInsertSvgMarkup={handleInsertSvgMarkup}
+      />
+
       <AboutModal
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
+        onOpenDocs={openDocumentation}
       />
 
       <CustomizeToolbarModal

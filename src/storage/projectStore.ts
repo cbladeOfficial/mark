@@ -14,6 +14,7 @@ const ACTIVE_ID_KEY = 'mark_active_project_v3';
 const THEME_KEY = 'mark_ui_theme_v2';
 const TOOLBAR_PREFS_KEY = 'mark_toolbar_prefs_v1';
 const SPELLCHECK_PREFS_KEY = 'mark_spellcheck_prefs_v1';
+const HEADER_FOOTER_DEFAULTS_KEY = 'mark_header_footer_defaults_v1';
 
 export const DEFAULT_SPELLCHECK_PREFS: SpellcheckPreferences = {
   enabled: true,
@@ -213,8 +214,45 @@ Document page {{page}} of {{totalPages}} begins cleanly after the explicit page 
   },
 ];
 
+export function loadDefaultHeaderFooter(): {
+  header: HeaderFooterConfig;
+  footer: HeaderFooterConfig;
+} {
+  try {
+    const raw = localStorage.getItem(HEADER_FOOTER_DEFAULTS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as {
+        header?: Partial<HeaderFooterConfig>;
+        footer?: Partial<HeaderFooterConfig>;
+      };
+      return {
+        header: { ...DEFAULT_HEADER, ...(parsed.header || {}) },
+        footer: { ...DEFAULT_FOOTER, ...(parsed.footer || {}) },
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return {
+    header: { ...DEFAULT_HEADER },
+    footer: { ...DEFAULT_FOOTER },
+  };
+}
+
+export function saveDefaultHeaderFooter(
+  header: HeaderFooterConfig,
+  footer: HeaderFooterConfig
+): void {
+  try {
+    localStorage.setItem(HEADER_FOOTER_DEFAULTS_KEY, JSON.stringify({ header, footer }));
+  } catch {
+    // ignore
+  }
+}
+
 export function createProject(title: string, content: string): MarkProject {
   const now = new Date().toISOString();
+  const defaults = loadDefaultHeaderFooter();
   return {
     id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     title,
@@ -222,8 +260,8 @@ export function createProject(title: string, content: string): MarkProject {
     createdAt: now,
     updatedAt: now,
     pageConfig: { ...DEFAULT_PAGE_CONFIG, margins: { ...DEFAULT_PAGE_CONFIG.margins } },
-    header: { ...DEFAULT_HEADER },
-    footer: { ...DEFAULT_FOOTER },
+    header: { ...defaults.header },
+    footer: { ...defaults.footer },
   };
 }
 

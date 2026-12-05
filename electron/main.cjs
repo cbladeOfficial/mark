@@ -261,6 +261,21 @@ ipcMain.handle('mark:set-titlebar-overlay', (event, opts) => {
   }
 });
 
+ipcMain.handle('mark:open-docs', async () => {
+  const candidates = [
+    path.join(process.resourcesPath || '', 'docs', 'index.html'),
+    path.join(__dirname, '..', 'docs', 'index.html'),
+    path.join(__dirname, '..', 'dist', 'docs', 'index.html'),
+  ];
+  for (const p of candidates) {
+    if (p && fs.existsSync(p)) {
+      const err = await shell.openPath(p);
+      return !err;
+    }
+  }
+  return false;
+});
+
 app.whenReady().then(() => {
   app.setAppUserModelId('com.bladeworks.mark');
   createMainWindow();

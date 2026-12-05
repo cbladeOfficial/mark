@@ -7,7 +7,7 @@ const PAGE_BREAK_TOKEN = '<!--__MARK_PAGEBREAK__-->';
 
 const markedInstance = new Marked({
   gfm: true,
-  breaks: false,
+  breaks: true,
 });
 
 // Configure syntax highlighting for fenced code blocks
@@ -62,7 +62,8 @@ export function splitAtPageBreaks(raw: string): string[] {
     .replace(/<pagebreak\s*\/?>/gi, `\n${PAGE_BREAK_TOKEN}\n`)
     .replace(/<div[^>]*class=["'][^"']*page-break[^"']*["'][^>]*>\s*<\/div>/gi, `\n${PAGE_BREAK_TOKEN}\n`)
     .replace(/<hr[^>]*class=["'][^"']*page-break[^"']*["'][^>]*\/?>/gi, `\n${PAGE_BREAK_TOKEN}\n`)
-    .replace(/^\s*\\(pagebreak|newpage)\s*$/gim, `\n${PAGE_BREAK_TOKEN}\n`);
+    .replace(/^\s*\\(pagebreak|newpage)\s*$/gim, `\n${PAGE_BREAK_TOKEN}\n`)
+    .replace(/^\s*---pagebreak---\s*$/gim, `\n${PAGE_BREAK_TOKEN}\n`);
 
   const parts = normalized.split(PAGE_BREAK_TOKEN);
   return parts.length > 0 ? parts : [''];

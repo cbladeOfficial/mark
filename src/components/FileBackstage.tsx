@@ -17,6 +17,7 @@ import {
   Check,
   X,
   Plus,
+  BookOpen,
 } from 'lucide-react';
 import type { MarkProject } from '../types/document';
 import { DOCUMENT_TEMPLATES, type DocumentTemplate } from '../storage/projectStore';
@@ -38,6 +39,7 @@ interface FileBackstageProps {
   onExportHtml: () => void;
   onExportProjectJson: () => void;
   onOpenAbout: () => void;
+  onOpenDocs: () => void;
 }
 
 export const FileBackstage: React.FC<FileBackstageProps> = ({
@@ -57,6 +59,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
   onExportHtml,
   onExportProjectJson,
   onOpenAbout,
+  onOpenDocs,
 }) => {
   const [section, setSection] = useState<'projects' | 'new' | 'export'>('projects');
   const [query, setQuery] = useState('');
@@ -195,7 +198,19 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
           }}
         />
 
-        <div style={{ marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.16)', paddingTop: 10 }}>
+        <div style={{ marginTop: 'auto', borderTop: '1px solid rgba(255,255,255,0.16)', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <button
+            type="button"
+            className="qat-btn"
+            style={{ justifyContent: 'flex-start', padding: '9px 12px', width: '100%' }}
+            onClick={() => {
+              onClose();
+              onOpenDocs();
+            }}
+          >
+            <BookOpen size={16} strokeWidth={1.75} />
+            <span>Documentation &amp; Guide</span>
+          </button>
           <button
             type="button"
             className="qat-btn"
