@@ -184,7 +184,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   return (
     <header className="title-bar no-print">
       {/* Left: Brand Mark + Customizable Quick Access Toolbar */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div className="title-bar-left">
         <div className="brand-lockup" title="Mark — Rich Word & Markdown Studio">
           <svg width="21" height="21" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <rect x="3" y="2" width="22" height="28" rx="4" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2" />
@@ -211,8 +211,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         </div>
       </div>
 
-      {/* Right: View Modes + Design & Theme + About + Top-Right Document Name Box with left padding */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto' }}>
+      {/* Center: View Modes + Design & Theme + About */}
+      <div className="title-bar-center">
         <div
           role="group"
           aria-label="Editor View Mode"
@@ -281,34 +281,34 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         >
           <Info size={15} strokeWidth={1.75} />
         </button>
+      </div>
 
-        {/* Top-right Document Name Box with left padding, fitting cleanly into the bar */}
-        <div className="title-input-box">
-          <input
-            type="text"
-            className="title-input"
-            value={title}
-            onChange={(e) => onTitleChange(e.target.value)}
-            aria-label="Document Title"
-            placeholder="Untitled Document"
-          />
-          <span
-            className="autosave-label"
-            title="Projects are saved automatically"
-          >
-            {saveState === 'saving' ? (
-              <>
-                <Clock size={12} strokeWidth={1.75} />
-                <span className="autosave-text">Saving</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle2 size={12} strokeWidth={1.75} />
-                <span className="autosave-text">{formattedTime}</span>
-              </>
-            )}
-          </span>
-        </div>
+      {/* Right: Project Name Box utilizing remaining right space */}
+      <div className="title-input-box">
+        <input
+          type="text"
+          className="title-input"
+          value={title}
+          onChange={(e) => onTitleChange(e.target.value)}
+          aria-label="Document Title"
+          placeholder="Untitled Document"
+        />
+        <span
+          className="autosave-label"
+          title="Projects are saved automatically"
+        >
+          {saveState === 'saving' ? (
+            <>
+              <Clock size={12} strokeWidth={1.75} />
+              <span className="autosave-text">Saving</span>
+            </>
+          ) : (
+            <>
+              <CheckCircle2 size={12} strokeWidth={1.75} />
+              <span className="autosave-text">{formattedTime}</span>
+            </>
+          )}
+        </span>
       </div>
     </header>
   );
