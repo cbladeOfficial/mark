@@ -69,6 +69,7 @@ function createMainWindow() {
   });
 
   win.once('ready-to-show', () => {
+    win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
     win.show();
   });
 

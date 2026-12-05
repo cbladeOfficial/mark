@@ -228,6 +228,43 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0) return;
       const range = sel.getRangeAt(0);
+      const anchorEl =
+        range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.commonAncestorContainer as HTMLElement)
+          : range.commonAncestorContainer.parentElement;
+      const existingFont = anchorEl?.closest('font') as HTMLElement | null;
+
+      // Reuse existing <font> wrapper when modifying the same span to avoid nested <font> chains
+      if (
+        existingFont &&
+        editorRef.current?.contains(existingFont) &&
+        (range.collapsed || existingFont.textContent === range.toString())
+      ) {
+        existingFont.setAttribute('data-orig-tag', 'font');
+        if (attrs.family) {
+          existingFont.setAttribute('family', attrs.family);
+          existingFont.setAttribute('data-font-family', attrs.family);
+          existingFont.style.fontFamily = attrs.family;
+        }
+        if (attrs.size) {
+          existingFont.setAttribute('size', attrs.size);
+          existingFont.setAttribute('data-font-size', attrs.size);
+          existingFont.style.fontSize = attrs.size;
+        }
+        if (attrs.color) {
+          existingFont.setAttribute('color', attrs.color);
+          existingFont.style.color = attrs.color;
+        }
+        if (attrs.bgcolor) {
+          existingFont.setAttribute('bgcolor', attrs.bgcolor);
+          existingFont.setAttribute('data-bgcolor', attrs.bgcolor);
+          existingFont.style.backgroundColor = attrs.bgcolor;
+        }
+        emitMarkdownNow();
+        inspectSelectionFormats();
+        return;
+      }
+
       const fontEl = document.createElement('font');
       fontEl.setAttribute('data-orig-tag', 'font');
       if (attrs.family) {
@@ -264,6 +301,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       sel.addRange(range);
       savedRangeRef.current = range.cloneRange();
       emitMarkdownNow();
+      inspectSelectionFormats();
     };
 
     useImperativeHandle(ref, () => ({

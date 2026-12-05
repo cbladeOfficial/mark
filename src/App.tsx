@@ -274,32 +274,221 @@ export function App() {
     [viewMode]
   );
 
-  // Global Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+P, Ctrl+Enter for Page Break)
+  const FONT_SIZE_STEPS = useMemo(
+    () => [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 36, 48, 72],
+    []
+  );
+
+  const stepFontSize = useCallback(
+    (direction: 1 | -1) => {
+      const parsed = parseFloat(activeFormats.fontSize || '');
+      const basePt = Number.isFinite(parsed)
+        ? parsed
+        : activeProject?.pageConfig.defaultFontSizePt || 11;
+
+      let nextPt = basePt;
+      if (direction > 0) {
+        nextPt = FONT_SIZE_STEPS.find((s) => s > basePt) ?? Math.min(96, basePt + 4);
+      } else {
+        const rev = [...FONT_SIZE_STEPS].reverse();
+        nextPt = rev.find((s) => s < basePt) ?? Math.max(6, basePt - 1);
+      }
+      const nextStr = `${nextPt}pt`;
+      setActiveFormats((prev) => ({ ...prev, fontSize: nextStr }));
+      dispatchRibbonCommand({ type: 'fontSize', value: nextStr });
+    },
+    [FONT_SIZE_STEPS, activeFormats.fontSize, activeProject?.pageConfig.defaultFontSizePt, dispatchRibbonCommand]
+  );
+
+  // Global Keyboard Shortcuts (Zoom, Font Size, MS Word Formatting, Navigation & Export)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key.toLowerCase() === 'p') {
+      if (!mod) return;
+
+      const lower = e.key.toLowerCase();
+      const target = e.target as HTMLElement | null;
+      const inPlainInput =
+        target instanceof HTMLInputElement ||
+        (target instanceof HTMLTextAreaElement && !target.closest('.editor-pane'));
+
+      // 1. Zoom Shortcuts: Ctrl + + / Ctrl + = , Ctrl + - , Ctrl + 0
+      if (!e.altKey && (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '+' || e.key === '=')) {
+        e.preventDefault();
+        setZoom((z) => Math.min(1.6, Number((z + 0.1).toFixed(2))));
+        return;
+      }
+      if (!e.altKey && (e.code === 'Minus' || e.code === 'NumpadSubtract' || e.key === '-')) {
+        e.preventDefault();
+        setZoom((z) => Math.max(0.5, Number((z - 0.1).toFixed(2))));
+        return;
+      }
+      if (!e.altKey && (e.code === 'Digit0' || e.code === 'Numpad0')) {
+        e.preventDefault();
+        setZoom(1);
+        return;
+      }
+
+      // 2. Font Size Shortcuts: Ctrl+Shift+> / Ctrl+Shift+< / Ctrl+] / Ctrl+[
+      if ((e.shiftKey && (e.key === '>' || e.code === 'Period')) || (!e.shiftKey && e.code === 'BracketRight')) {
+        if (!inPlainInput) {
+          e.preventDefault();
+          stepFontSize(1);
+        }
+        return;
+      }
+      if ((e.shiftKey && (e.key === '<' || e.code === 'Comma')) || (!e.shiftKey && e.code === 'BracketLeft')) {
+        if (!inPlainInput) {
+          e.preventDefault();
+          stepFontSize(-1);
+        }
+        return;
+      }
+
+      // 3. App-wide Document & Dialog Shortcuts
+      if (lower === 'p' && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         if (activeProject) printDocument(activeProject);
-      } else if (mod && e.key === 'Enter') {
+        return;
+      }
+      if (lower === 'p' && e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        setPdfStudioOpen(true);
+        return;
+      }
+      if (lower === 's' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        saveProjects(projects);
+        setSaveState('saved');
+        return;
+      }
+      if (lower === 's' && e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        if (activeProject) downloadMarkdownFile(activeProject);
+        return;
+      }
+      if (lower === 'd' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        setThemeDrawerOpen((v) => !v);
+        return;
+      }
+      if (lower === 'n' && e.altKey) {
+        e.preventDefault();
+        const created = createProject('Untitled Document', '');
+        const next = [created, ...projects];
+        setProjects(next);
+        saveProjects(next);
+        setActiveId(created.id);
+        setUndoStack([]);
+        setRedoStack([]);
+        return;
+      }
+
+      if (inPlainInput) return;
+
+      // 4. Undo / Redo
+      if (lower === 'z' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        handleUndo();
+        return;
+      }
+      if ((lower === 'y' && !e.shiftKey && !e.altKey) || (lower === 'z' && e.shiftKey && !e.altKey)) {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+
+      // 5. Page Break & Math
+      if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         dispatchRibbonCommand({ type: 'pageBreak' });
-      } else if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
-        // Only intercept if in markdown/preview or explicitly needed; in contentEditable let native or stack handle
-        if (viewMode === 'markdown' || viewMode === 'split') {
+        return;
+      }
+      if (e.altKey && lower === 'm') {
+        e.preventDefault();
+        setLatexModalState({ open: true, initialTex: '', displayMode: true, targetEl: null });
+        return;
+      }
+
+      // 6. Headings (Ctrl+Alt+1/2/3/0)
+      if (e.altKey && !e.shiftKey) {
+        if (e.code === 'Digit1') {
           e.preventDefault();
-          handleUndo();
+          dispatchRibbonCommand({ type: 'heading', value: '1' });
+          return;
         }
-      } else if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) {
-        if (viewMode === 'markdown' || viewMode === 'split') {
+        if (e.code === 'Digit2') {
           e.preventDefault();
-          handleRedo();
+          dispatchRibbonCommand({ type: 'heading', value: '2' });
+          return;
+        }
+        if (e.code === 'Digit3') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'heading', value: '3' });
+          return;
+        }
+        if (e.code === 'Digit0') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'paragraph' });
+          return;
+        }
+      }
+
+      // 7. Inline & Paragraph Formatting
+      if (!e.altKey && !e.shiftKey) {
+        if (lower === 'b') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'bold' });
+        } else if (lower === 'i') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'italic' });
+        } else if (lower === 'u') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'underline' });
+        } else if (lower === 'e') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'align', value: 'center' });
+        } else if (lower === 'l') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'align', value: 'left' });
+        } else if (lower === 'r') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'align', value: 'right' });
+        } else if (lower === 'j') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'align', value: 'justify' });
+        } else if (lower === 'k') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'link' });
+        } else if (e.code === 'Backquote') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'codeInline' });
+        } else if (e.code === 'Backslash') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'clearFormat' });
+        }
+      } else if (!e.altKey && e.shiftKey) {
+        if (lower === 'x') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'strike' });
+        } else if (lower === 'l') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'ul' });
+        } else if (lower === 'o') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'ol' });
+        } else if (lower === 'q') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'blockquote' });
+        } else if (lower === 'k') {
+          e.preventDefault();
+          dispatchRibbonCommand({ type: 'kbd' });
         }
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeProject, dispatchRibbonCommand, handleUndo, handleRedo, viewMode]);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, [activeProject, dispatchRibbonCommand, handleRedo, handleUndo, projects, stepFontSize]);
 
   const handleJumpToPage = (pageNum: number) => {
     setActivePage(pageNum);

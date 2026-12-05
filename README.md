@@ -92,14 +92,30 @@ npm run desktop:dist
 
 | Shortcut | Action |
 | :--- | :--- |
+| `Ctrl++` / `Ctrl+=` | Zoom in (+10%) |
+| `Ctrl+-` | Zoom out (-10%) |
+| `Ctrl+0` | Reset zoom to 100% |
+| `Ctrl+Shift+>` / `Ctrl+]` | Increase font size |
+| `Ctrl+Shift+<` / `Ctrl+[` | Decrease font size |
 | `Ctrl+B` / `Cmd+B` | Bold selection |
 | `Ctrl+I` / `Cmd+I` | Italic selection |
 | `Ctrl+U` / `Cmd+U` | Underline selection |
+| `Ctrl+Shift+X` | Strikethrough selection |
+| `Ctrl+E` / `Ctrl+L` / `Ctrl+R` / `Ctrl+J` | Align center / left / right / justify |
+| `Ctrl+Alt+1` / `2` / `3` / `0` | Heading 1 / 2 / 3 / Normal paragraph |
+| `Ctrl+Shift+L` / `Ctrl+Shift+O` | Bulleted list / Numbered list |
+| `Ctrl+Shift+Q` | Blockquote |
+| `Ctrl+K` / `Ctrl+Shift+K` | Insert hyperlink / `<kbd>` key tag |
+| `` Ctrl+` `` / `Ctrl+\` | Inline code / Clear formatting |
+| `Ctrl+Alt+M` | Open LaTeX equation composer |
+| `Ctrl+Enter` / `Cmd+Enter` | Insert explicit page break |
+| `Ctrl+D` | Open Design and Theme dialog |
 | `Ctrl+Z` / `Cmd+Z` | Undo |
 | `Ctrl+Y` / `Cmd+Shift+Z` | Redo |
-| `Ctrl+Enter` / `Cmd+Enter` | Insert explicit page break |
+| `Ctrl+S` / `Ctrl+Shift+S` | Save project / Export Markdown |
+| `Ctrl+Alt+N` | New blank document |
 | `Ctrl+F` / `Cmd+F` | Find and replace in Markdown mode |
-| `Ctrl+P` / `Cmd+P` | Print document |
+| `Ctrl+P` / `Ctrl+Shift+P` | Print document / Open PDF Studio |
 
 ---
 

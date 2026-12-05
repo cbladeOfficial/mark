@@ -149,7 +149,7 @@ interface RibbonProps {
   };
 }
 
-const FONT_SIZES = ['9pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '24pt', '28pt', '36pt'];
+const FONT_SIZES = ['8pt', '9pt', '10pt', '11pt', '12pt', '14pt', '16pt', '18pt', '20pt', '22pt', '24pt', '28pt', '36pt', '48pt', '72pt'];
 
 export const Ribbon: React.FC<RibbonProps> = ({
   headerBar,
