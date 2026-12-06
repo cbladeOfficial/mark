@@ -64,6 +64,14 @@ import { ShapesModal } from './components/ShapesModal';
 import { AIMediaModal } from './components/AIMediaModal';
 import { AICopilotModal } from './components/AICopilotModal';
 import { MobileToolbar } from './components/MobileToolbar';
+import { FindReplaceBar } from './components/FindReplaceBar';
+import {
+  applyCssFindHighlights,
+  clearCssFindHighlights,
+  collectDomFindRanges,
+  replaceDomRangeText,
+  scrollFindRangeIntoView,
+} from './engine/findHighlight';
 import { renderSectionToHtml } from './engine/markdownEngine';
 import type { AICopilotResult } from './engine/aiDocumentEngine';
 
@@ -123,6 +131,15 @@ export function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [customizeToolbarOpen, setCustomizeToolbarOpen] = useState(false);
   const [spellcheckModalOpen, setSpellcheckModalOpen] = useState(false);
+  const [docFindOpen, setDocFindOpen] = useState(false);
+  const [docFindQuery, setDocFindQuery] = useState('');
+  const [docReplaceQuery, setDocReplaceQuery] = useState('');
+  const [docFindCaseSensitive, setDocFindCaseSensitive] = useState(false);
+  const [docFindActiveIdx, setDocFindActiveIdx] = useState(0);
+  const [docFindMatchesCount, setDocFindMatchesCount] = useState(0);
+  const docFindInputRef = useRef<HTMLInputElement | null>(null);
+  const editorPaneRef = useRef<HTMLDivElement | null>(null);
+  const docFindRangesRef = useRef<Range[]>([]);
 
   // LaTeX Modal state (supports both new insert and editing existing WYSIWYG chip)
   const [latexModalState, setLatexModalState] = useState<{
@@ -413,6 +430,29 @@ export function App() {
         setPdfStudioOpen(true);
         return;
       }
+      // Global Find & Replace (Ctrl+F) across Edit, Pages, Markdown & Split views
+      if (lower === 'f' && !e.shiftKey && !e.altKey && !target?.closest('[role="dialog"]')) {
+        e.preventDefault();
+        if (viewMode === 'markdown' || viewMode === 'split') {
+          setDocFindOpen(false);
+          clearCssFindHighlights();
+          markdownRef.current?.openFind();
+        } else {
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount > 0 && editorPaneRef.current?.contains(sel.anchorNode)) {
+            const selected = sel.toString().trim();
+            if (selected && !selected.includes('\n') && selected.length <= 80) {
+              setDocFindQuery(selected);
+            }
+          }
+          setDocFindOpen(true);
+          requestAnimationFrame(() => {
+            docFindInputRef.current?.focus();
+            docFindInputRef.current?.select();
+          });
+        }
+        return;
+      }
       if (lower === 's' && !e.shiftKey && !e.altKey) {
         e.preventDefault();
         saveProjects(projects);
@@ -551,7 +591,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
-  }, [activeProject, dispatchRibbonCommand, handleCreateFromTemplate, handleRedo, handleUndo, projects, stepFontSize]);
+  }, [activeProject, dispatchRibbonCommand, handleCreateFromTemplate, handleRedo, handleUndo, projects, stepFontSize, viewMode]);
 
   // Ctrl + Mouse Wheel smooth zoom across the workspace
   useEffect(() => {
@@ -787,6 +827,102 @@ export function App() {
     setSaveState('saved');
   };
 
+  const openFindBar = useCallback(() => {
+    if (viewMode === 'markdown' || viewMode === 'split') {
+      setDocFindOpen(false);
+      clearCssFindHighlights();
+      markdownRef.current?.openFind();
+      return;
+    }
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editorPaneRef.current?.contains(sel.anchorNode)) {
+      const selected = sel.toString().trim();
+      if (selected && !selected.includes('\n') && selected.length <= 80) {
+        setDocFindQuery(selected);
+      }
+    }
+    setDocFindOpen(true);
+    requestAnimationFrame(() => {
+      docFindInputRef.current?.focus();
+      docFindInputRef.current?.select();
+    });
+  }, [viewMode]);
+
+  useEffect(() => {
+    const isDomView = viewMode === 'wysiwyg' || viewMode === 'preview';
+    if (!docFindOpen || !isDomView || !activeProject) {
+      docFindRangesRef.current = [];
+      clearCssFindHighlights();
+      return;
+    }
+
+    const raf = requestAnimationFrame(() => {
+      const ranges = collectDomFindRanges(editorPaneRef.current, docFindQuery, docFindCaseSensitive);
+      docFindRangesRef.current = ranges;
+      setDocFindMatchesCount(ranges.length);
+      if (ranges.length === 0) {
+        clearCssFindHighlights();
+        return;
+      }
+      const clampedIdx = Math.max(0, Math.min(docFindActiveIdx, ranges.length - 1));
+      if (clampedIdx !== docFindActiveIdx) {
+        setDocFindActiveIdx(clampedIdx);
+      }
+      applyCssFindHighlights(ranges, clampedIdx);
+      scrollFindRangeIntoView(ranges[clampedIdx]);
+    });
+
+    return () => cancelAnimationFrame(raf);
+  }, [
+    docFindOpen,
+    docFindQuery,
+    docFindCaseSensitive,
+    docFindActiveIdx,
+    viewMode,
+    activeProject,
+  ]);
+
+  useEffect(() => {
+    return () => clearCssFindHighlights();
+  }, []);
+
+  const handleDocFindPrev = () => {
+    if (docFindMatchesCount === 0) return;
+    setDocFindActiveIdx((idx) => (idx - 1 + docFindMatchesCount) % docFindMatchesCount);
+  };
+
+  const handleDocFindNext = () => {
+    if (docFindMatchesCount === 0) return;
+    setDocFindActiveIdx((idx) => (idx + 1) % docFindMatchesCount);
+  };
+
+  const handleDocReplaceOne = () => {
+    const ranges = docFindRangesRef.current;
+    if (viewMode !== 'wysiwyg' || ranges.length === 0) return;
+    const clampedIdx = Math.max(0, Math.min(docFindActiveIdx, ranges.length - 1));
+    const replaced = replaceDomRangeText(ranges[clampedIdx], docReplaceQuery);
+    if (replaced) {
+      wysiwygRef.current?.syncFromDom();
+    } else if (ranges.length > 1) {
+      setDocFindActiveIdx((clampedIdx + 1) % ranges.length);
+    }
+  };
+
+  const handleDocReplaceAll = () => {
+    const ranges = docFindRangesRef.current;
+    if (viewMode !== 'wysiwyg' || ranges.length === 0) return;
+    let changed = false;
+    for (let i = ranges.length - 1; i >= 0; i -= 1) {
+      if (replaceDomRangeText(ranges[i], docReplaceQuery)) {
+        changed = true;
+      }
+    }
+    if (changed) {
+      wysiwygRef.current?.syncFromDom();
+      setDocFindActiveIdx(0);
+    }
+  };
+
   const openDocumentation = () => {
     if (window.markDesktop?.isElectron && window.markDesktop.openDocs) {
       void window.markDesktop.openDocs().then((ok) => {
@@ -1010,6 +1146,7 @@ export function App() {
         onPrint={() => setPdfStudioOpen(true)}
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
         onOpenDocs={openDocumentation}
+        onOpenFind={openFindBar}
         activeFormats={activeFormats}
       />
 
@@ -1031,7 +1168,36 @@ export function App() {
           />
         )}
 
-        <div className="editor-pane">
+        <div className="editor-pane" ref={editorPaneRef}>
+          {docFindOpen && (viewMode === 'wysiwyg' || viewMode === 'preview') && (
+            <FindReplaceBar
+              findQuery={docFindQuery}
+              onFindQueryChange={(val) => {
+                setDocFindQuery(val);
+                setDocFindActiveIdx(0);
+              }}
+              replaceQuery={docReplaceQuery}
+              onReplaceQueryChange={setDocReplaceQuery}
+              caseSensitive={docFindCaseSensitive}
+              onToggleCaseSensitive={() => {
+                setDocFindCaseSensitive((v) => !v);
+                setDocFindActiveIdx(0);
+              }}
+              totalMatches={docFindOpen ? docFindMatchesCount : 0}
+              activeMatchIndex={docFindActiveIdx}
+              onPrev={handleDocFindPrev}
+              onNext={handleDocFindNext}
+              onReplaceOne={handleDocReplaceOne}
+              onReplaceAll={handleDocReplaceAll}
+              canReplace={viewMode === 'wysiwyg'}
+              readOnlyHint="Switch to Edit or Markdown view to replace"
+              onClose={() => {
+                setDocFindOpen(false);
+                clearCssFindHighlights();
+              }}
+              inputRef={docFindInputRef}
+            />
+          )}
           {viewMode === 'wysiwyg' && (
             <WysiwygEditor
               key={activeProject.id}

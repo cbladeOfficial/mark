@@ -1373,3 +1373,19 @@ html[data-electron='true'] .mark-modal-dialog {
     border-bottom: 1px solid var(--ui-border);
   }
 }
+
+/* Global Find & Replace Custom Highlights (WYSIWYG & Paginated Views) */
+::highlight(mark-find-all) {
+  background-color: #fde047;
+  color: #1c1b18;
+}
+
+::highlight(mark-find-active) {
+  background-color: #f97316;
+  color: #ffffff;
+}
+
+.markdown-highlight-mirror::-webkit-scrollbar-thumb,
+.markdown-highlight-mirror::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -56,6 +56,7 @@ import {
   Wand2,
   BookOpen,
   IndentIncrease,
+  Search,
 } from 'lucide-react';
 import { FontPickerDropdown } from './FontPickerDropdown';
 import type {
@@ -146,6 +147,7 @@ interface RibbonProps {
   onPrint: () => void;
   onOpenPdfStudio: () => void;
   onOpenDocs: () => void;
+  onOpenFind?: () => void;
   activeFormats: {
     bold: boolean;
     italic: boolean;
@@ -227,6 +229,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onPrint,
   onOpenPdfStudio,
   onOpenDocs,
+  onOpenFind,
   activeFormats,
 }) => {
   const [textColor, setTextColor] = React.useState('#B91C1C');
@@ -907,6 +910,17 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     <Sparkles size={17} strokeWidth={1.75} />
                     <span>AI Copilot</span>
                   </button>
+                  {onOpenFind && (
+                    <button
+                      type="button"
+                      className="ribbon-tool-tall"
+                      onClick={onOpenFind}
+                      title="Find & Replace across Document (Ctrl+F)"
+                    >
+                      <Search size={17} strokeWidth={1.75} />
+                      <span>Find</span>
+                    </button>
+                  )}
                 </div>
                 <div className="ribbon-group-label">Quick Insert &amp; AI</div>
               </div>
@@ -1387,7 +1401,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenPdfStudio}
-                    title="Open Full-Screen Print Preview & PDF Studio"
+                    title="Open Full-Screen Print Preview"
                   >
                     <Eye size={18} strokeWidth={1.75} />
                     <span>Print Preview</span>
@@ -1408,7 +1422,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     title="Export Multi-Page PDF"
                   >
                     <FileDown size={18} strokeWidth={1.75} />
-                    <span>PDF Studio</span>
+                    <span>Export PDF</span>
                   </button>
                   <button
                     type="button"

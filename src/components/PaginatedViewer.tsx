@@ -150,7 +150,6 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
               <div
                 key={page.pageNumber}
                 id={`${pageIdPrefix}${page.pageNumber}`}
-                onClick={() => onPageSelect?.(page.pageNumber)}
                 style={{
                   width: scaledWidth,
                   height: scaledHeight,
@@ -171,10 +170,6 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
                     transform: `scale(${zoom})`,
                     transformOrigin: 'top left',
                     margin: 0,
-                    outline:
-                      currentPage === page.pageNumber && pages.length > 1
-                        ? '2px solid color-mix(in srgb, var(--ui-primary) 55%, transparent)'
-                        : 'none',
                   }}
                 >
                 {page.headerHtml && (

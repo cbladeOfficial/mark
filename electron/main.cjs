@@ -180,7 +180,20 @@ ipcMain.handle('mark:open-pdf-preview', async (event, options) => {
     const outPath = path.join(app.getPath('temp'), `${safeTitle}-preview-${Date.now()}.pdf`);
     fs.writeFileSync(outPath, pdfBuffer);
     const err = await shell.openPath(outPath);
-    return { ok: !err, filePath: outPath };
+    if (err) {
+      const pdfWin = new BrowserWindow({
+        width: 1020,
+        height: 800,
+        title: `${safeTitle} — Print Preview`,
+        autoHideMenuBar: true,
+        webPreferences: {
+          plugins: true,
+          contextIsolation: true,
+        },
+      });
+      await pdfWin.loadFile(outPath);
+    }
+    return { ok: true, filePath: outPath };
   } catch (e) {
     return { ok: false, reason: String(e) };
   }

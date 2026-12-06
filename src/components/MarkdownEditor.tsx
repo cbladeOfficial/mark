@@ -1,12 +1,15 @@
-import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ClipboardPaste, Search, Replace, X, Plus } from 'lucide-react';
+import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { ClipboardPaste, Search, Plus } from 'lucide-react';
 import type { RibbonCommand } from './Ribbon';
 import { EditorContextMenu, type ContextMenuAction } from './EditorContextMenu';
+import { FindReplaceBar } from './FindReplaceBar';
+import { findTextIndices } from '../engine/findHighlight';
 
 export interface MarkdownHandle {
   applyCommand: (cmd: RibbonCommand) => void;
   insertSnippet: (snippet: string) => void;
   focus: () => void;
+  openFind: () => void;
 }
 
 interface MarkdownEditorProps {
@@ -23,9 +26,13 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
   ({ value, onChange, spellcheckEnabled = true, spellcheckLocale = 'en-US', onStepFontSize, onOpenAiMedia, onOpenAiCopilot }, ref) => {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
     const gutterRef = useRef<HTMLDivElement | null>(null);
+    const highlightLayerRef = useRef<HTMLDivElement | null>(null);
+    const findInputRef = useRef<HTMLInputElement | null>(null);
     const [showFind, setShowFind] = useState(false);
     const [findQuery, setFindQuery] = useState('');
     const [replaceQuery, setReplaceQuery] = useState('');
+    const [caseSensitive, setCaseSensitive] = useState(false);
+    const [activeMatchIdx, setActiveMatchIdx] = useState(0);
     const [contextMenu, setContextMenu] = useState<{
       position: { x: number; y: number };
       selectionStats: { words: number; chars: number };
@@ -90,8 +97,56 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
       });
     };
 
+    const openFindBar = () => {
+      const ta = textareaRef.current;
+      if (ta && ta.selectionEnd > ta.selectionStart) {
+        const selected = value.slice(ta.selectionStart, ta.selectionEnd);
+        if (selected && !selected.includes('\n') && selected.length <= 80) {
+          setFindQuery(selected);
+        }
+      }
+      setShowFind(true);
+      requestAnimationFrame(() => {
+        findInputRef.current?.focus();
+        findInputRef.current?.select();
+      });
+    };
+
+    const matches = useMemo(
+      () => (showFind ? findTextIndices(value, findQuery, caseSensitive) : []),
+      [showFind, value, findQuery, caseSensitive]
+    );
+    const clampedMatchIdx = matches.length > 0 ? Math.min(activeMatchIdx, matches.length - 1) : 0;
+
+    useEffect(() => {
+      setActiveMatchIdx(0);
+    }, [findQuery, caseSensitive]);
+
+    useEffect(() => {
+      if (!showFind || matches.length === 0) return;
+      const layer = highlightLayerRef.current;
+      const ta = textareaRef.current;
+      if (!layer || !ta) return;
+
+      const raf = requestAnimationFrame(() => {
+        const activeMark = layer.querySelector('mark[data-active-find="true"]') as HTMLElement | null;
+        if (!activeMark) return;
+        const markTop = activeMark.offsetTop;
+        const viewTop = ta.scrollTop;
+        const viewBottom = viewTop + ta.clientHeight;
+        if (markTop < viewTop + 32 || markTop > viewBottom - 56) {
+          const nextTop = Math.max(0, markTop - ta.clientHeight * 0.35);
+          ta.scrollTop = nextTop;
+          layer.scrollTop = nextTop;
+          if (gutterRef.current) gutterRef.current.scrollTop = nextTop;
+        }
+      });
+      return () => cancelAnimationFrame(raf);
+    }, [showFind, clampedMatchIdx, matches.length, findQuery]);
+
     useImperativeHandle(ref, () => ({
       focus: () => textareaRef.current?.focus(),
+      openFind: () => openFindBar(),
       insertSnippet: (snippet: string) => insertAtCursor(snippet),
       applyCommand: (cmd: RibbonCommand) => {
         switch (cmd.type) {
@@ -213,15 +268,27 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
     }));
 
     const handleScroll = () => {
-      if (textareaRef.current && gutterRef.current) {
-        gutterRef.current.scrollTop = textareaRef.current.scrollTop;
+      const ta = textareaRef.current;
+      if (!ta) return;
+      if (gutterRef.current) {
+        gutterRef.current.scrollTop = ta.scrollTop;
+      }
+      if (highlightLayerRef.current) {
+        highlightLayerRef.current.scrollTop = ta.scrollTop;
+        highlightLayerRef.current.scrollLeft = ta.scrollLeft;
       }
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        setShowFind((v) => !v);
+        e.stopPropagation();
+        openFindBar();
+        return;
+      }
+      if (e.key === 'Escape' && showFind) {
+        setShowFind(false);
+        return;
       }
       if (e.key === 'Tab') {
         e.preventDefault();
@@ -275,10 +342,72 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
       }
     };
 
-    const handleReplaceAll = () => {
-      if (!findQuery) return;
-      onChange(value.split(findQuery).join(replaceQuery));
+    const handlePrevMatch = () => {
+      if (matches.length === 0) return;
+      setActiveMatchIdx((clampedMatchIdx - 1 + matches.length) % matches.length);
     };
+
+    const handleNextMatch = () => {
+      if (matches.length === 0) return;
+      setActiveMatchIdx((clampedMatchIdx + 1) % matches.length);
+    };
+
+    const handleReplaceCurrent = () => {
+      if (matches.length === 0) return;
+      const target = matches[clampedMatchIdx];
+      if (!target) return;
+      const next = value.slice(0, target.start) + replaceQuery + value.slice(target.end);
+      onChange(next);
+      setActiveMatchIdx((idx) => Math.max(0, Math.min(idx, Math.max(0, matches.length - 2))));
+    };
+
+    const handleReplaceAll = () => {
+      if (!findQuery || matches.length === 0) return;
+      let cursor = 0;
+      const chunks: string[] = [];
+      for (const m of matches) {
+        chunks.push(value.slice(cursor, m.start), replaceQuery);
+        cursor = m.end;
+      }
+      chunks.push(value.slice(cursor));
+      onChange(chunks.join(''));
+      setActiveMatchIdx(0);
+    };
+
+    const highlightedMirrorNodes = useMemo(() => {
+      if (!showFind || matches.length === 0) return null;
+      const renderedMatches = matches.length <= 1000 ? matches : matches.slice(0, 1000);
+      const nodes: React.ReactNode[] = [];
+      let cursor = 0;
+      renderedMatches.forEach((m, idx) => {
+        if (m.start > cursor) {
+          nodes.push(value.slice(cursor, m.start));
+        }
+        const isActive = idx === clampedMatchIdx;
+        nodes.push(
+          <mark
+            key={`${m.start}-${idx}`}
+            data-active-find={isActive ? 'true' : undefined}
+            style={{
+              backgroundColor: isActive ? 'rgba(249, 115, 22, 0.56)' : 'rgba(250, 204, 21, 0.45)',
+              color: 'transparent',
+              borderRadius: 2,
+              boxShadow: isActive ? '0 0 0 1px rgba(234, 88, 12, 0.85)' : undefined,
+            }}
+          >
+            {value.slice(m.start, m.end)}
+          </mark>
+        );
+        cursor = m.end;
+      });
+      if (cursor < value.length) {
+        nodes.push(value.slice(cursor));
+      }
+      if (value.endsWith('\n')) {
+        nodes.push(' ');
+      }
+      return nodes;
+    }, [showFind, matches, clampedMatchIdx, value]);
 
     const handleContextMenu = (e: React.MouseEvent<HTMLTextAreaElement>) => {
       const ta = textareaRef.current;
@@ -530,7 +659,13 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             <button
               type="button"
               className={`ui-btn ${showFind ? 'active' : ''}`}
-              onClick={() => setShowFind((v) => !v)}
+              onClick={() => {
+                if (showFind) {
+                  setShowFind(false);
+                } else {
+                  openFindBar();
+                }
+              }}
               title="Find & Replace (Ctrl+F)"
             >
               <Search size={13} strokeWidth={1.75} />
@@ -541,45 +676,25 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
 
         {/* Find & Replace Bar */}
         {showFind && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 12px',
-              background: 'var(--ui-surface)',
-              borderBottom: '1px solid var(--ui-border)',
+          <FindReplaceBar
+            findQuery={findQuery}
+            onFindQueryChange={setFindQuery}
+            replaceQuery={replaceQuery}
+            onReplaceQueryChange={setReplaceQuery}
+            caseSensitive={caseSensitive}
+            onToggleCaseSensitive={() => setCaseSensitive((v) => !v)}
+            totalMatches={matches.length}
+            activeMatchIndex={clampedMatchIdx}
+            onPrev={handlePrevMatch}
+            onNext={handleNextMatch}
+            onReplaceOne={handleReplaceCurrent}
+            onReplaceAll={handleReplaceAll}
+            onClose={() => {
+              setShowFind(false);
+              textareaRef.current?.focus({ preventScroll: true });
             }}
-          >
-            <input
-              type="text"
-              className="ribbon-input"
-              placeholder="Find text..."
-              value={findQuery}
-              onChange={(e) => setFindQuery(e.target.value)}
-              style={{ width: 170 }}
-            />
-            <input
-              type="text"
-              className="ribbon-input"
-              placeholder="Replace with..."
-              value={replaceQuery}
-              onChange={(e) => setReplaceQuery(e.target.value)}
-              style={{ width: 170 }}
-            />
-            <button type="button" className="ui-btn ui-btn-solid" onClick={handleReplaceAll}>
-              <Replace size={13} strokeWidth={1.75} />
-              <span>Replace All</span>
-            </button>
-            <button
-              type="button"
-              className="ui-btn"
-              onClick={() => setShowFind(false)}
-              aria-label="Close find bar"
-            >
-              <X size={14} strokeWidth={1.75} />
-            </button>
-          </div>
+            inputRef={findInputRef}
+          />
         )}
 
         {/* Code Editor Surface */}
@@ -607,34 +722,75 @@ export const MarkdownEditor = React.forwardRef<MarkdownHandle, MarkdownEditorPro
             ))}
           </div>
 
-          <textarea
-            ref={textareaRef}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            onScroll={handleScroll}
-            onKeyDown={handleKeyDown}
-            onContextMenu={handleContextMenu}
-            spellCheck={spellcheckEnabled}
-            lang={spellcheckLocale}
-            aria-label="Markdown, HTML, and LaTeX Source Editor"
-            placeholder="Paste or type Markdown, HTML (<div align=center>, <font family='arial' size='18pt' style='bold'>), CSS styles, LaTeX ($...$, $$...$$), <!-- pagebreak --> or Ctrl+Enter, or {{page}}..."
+          <div
             style={{
+              position: 'relative',
               flex: 1,
-              height: '100%',
+              minWidth: 0,
               minHeight: 0,
-              overflow: 'auto',
-              border: 'none',
-              outline: 'none',
-              resize: 'none',
-              padding: '16px 18px',
+              height: '100%',
               background: 'var(--ui-surface-elevated)',
-              color: 'var(--ui-text)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 13,
-              lineHeight: '21px',
-              tabSize: 2,
             }}
-          />
+          >
+            <div
+              ref={highlightLayerRef}
+              aria-hidden="true"
+              className="markdown-highlight-mirror"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                padding: '16px 18px',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 13,
+                lineHeight: '21px',
+                tabSize: 2,
+                whiteSpace: 'pre-wrap',
+                overflowWrap: 'break-word',
+                wordBreak: 'normal',
+                color: 'transparent',
+                background: 'transparent',
+                overflow: 'auto',
+                scrollbarGutter: 'stable',
+                pointerEvents: 'none',
+                userSelect: 'none',
+                zIndex: 0,
+              }}
+            >
+              {highlightedMirrorNodes}
+            </div>
+
+            <textarea
+              ref={textareaRef}
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              onScroll={handleScroll}
+              onKeyDown={handleKeyDown}
+              onContextMenu={handleContextMenu}
+              spellCheck={spellcheckEnabled}
+              lang={spellcheckLocale}
+              aria-label="Markdown, HTML, and LaTeX Source Editor"
+              placeholder="Paste or type Markdown, HTML (<div align=center>, <font family='arial' size='18pt' style='bold'>), CSS styles, LaTeX ($...$, $$...$$), <!-- pagebreak --> or Ctrl+Enter, or {{page}}..."
+              style={{
+                position: 'relative',
+                zIndex: 1,
+                width: '100%',
+                height: '100%',
+                minHeight: 0,
+                overflow: 'auto',
+                scrollbarGutter: 'stable',
+                border: 'none',
+                outline: 'none',
+                resize: 'none',
+                padding: '16px 18px',
+                background: 'transparent',
+                color: 'var(--ui-text)',
+                fontFamily: 'var(--font-mono)',
+                fontSize: 13,
+                lineHeight: '21px',
+                tabSize: 2,
+              }}
+            />
+          </div>
         </div>
 
         <EditorContextMenu

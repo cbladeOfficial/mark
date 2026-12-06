@@ -525,7 +525,7 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
               >
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
                   <MenuAction icon={<FolderOpen size={14} />} label="Saved Projects & Templates" onClick={() => { setDrawerOpen(false); onOpenFileBackstage(); }} />
-                  <MenuAction icon={<FileDown size={14} />} label="Print Preview & Export PDF" onClick={() => { setDrawerOpen(false); onOpenPdfStudio(); }} />
+                  <MenuAction icon={<FileDown size={14} />} label="Print Preview" onClick={() => { setDrawerOpen(false); onOpenPdfStudio(); }} />
                   <MenuAction icon={<Printer size={14} />} label="Print Document" onClick={() => { setDrawerOpen(false); onPrint(); }} />
                   <MenuAction icon={<BookOpen size={14} />} label="Documentation & Guide" onClick={() => { setDrawerOpen(false); onOpenDocs(); }} />
                   <MenuAction icon={<Info size={14} />} label="About Mark" onClick={() => { setDrawerOpen(false); onOpenAbout(); }} />

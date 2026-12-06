@@ -145,8 +145,9 @@ export function renderSectionToHtml(rawSection: string): string {
   });
 
   working = working.replace(/(?<!\\)\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g, (_full, tex: string) => {
-    // Avoid matching currency like "$100 and $200" unless it looks like math or single $...$
-    if (/^\d+(?:[.,]\d+)?\s/.test(tex)) {
+    // Avoid matching currency like "$100 and $200" unless it contains math tokens or operators
+    const hasMathTokens = /[\\^_{}=+\-*/<>|\u00d7\u00f7]/.test(tex);
+    if (!hasMathTokens && /^\d+(?:[.,]\d+)?\s/.test(tex)) {
       return `$${tex}$`;
     }
     const rendered = renderKatexSafe(tex, false);

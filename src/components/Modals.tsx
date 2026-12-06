@@ -1146,7 +1146,7 @@ export const PdfStudioModal: React.FC<{
       className="no-print mark-print-preview"
       role="dialog"
       aria-modal="true"
-      aria-label="Print Preview and PDF Export Studio"
+      aria-label="Print Preview"
       style={{
         position: 'fixed',
         inset: 0,
@@ -1178,7 +1178,7 @@ export const PdfStudioModal: React.FC<{
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600 }}>
-            Print Preview &amp; PDF Studio
+            Print Preview
           </span>
           <span style={{ fontSize: 12, opacity: 0.85 }}>
             {pages.length} {pages.length === 1 ? 'Sheet' : 'Sheets'} · {pageConfig.size} ({pageConfig.orientation})
@@ -1328,15 +1328,20 @@ export const PdfStudioModal: React.FC<{
           )}
 
           {isElectron && (
-            <button
-              type="button"
-              className="ui-btn"
-              style={{ border: '1px solid var(--ui-border)', justifyContent: 'center', fontSize: 11.5 }}
-              onClick={() => onPrint(buildDesktopPrintOptions(false))}
-              title="Open native Windows print driver dialog"
-            >
-              System Printer Preferences...
-            </button>
+            <>
+              <button
+                type="button"
+                className="ui-btn"
+                style={{ border: '1px solid var(--ui-border)', justifyContent: 'center', fontSize: 11.5 }}
+                onClick={() => onPrint(buildDesktopPrintOptions(false))}
+                title="Open native Windows print dialog"
+              >
+                OS Print Dialog...
+              </button>
+              <div style={{ fontSize: 11, color: 'var(--ui-text-muted)', lineHeight: 1.4 }}>
+                Windows 11&apos;s built-in dialog does not display live previews for Electron apps. Preview sheets here with <strong>Print Now</strong>, or use <strong>PDF Viewer</strong>.
+              </div>
+            </>
           )}
 
           <div style={{ height: 1, background: 'var(--ui-border)' }} />
@@ -1891,7 +1896,7 @@ const ALL_QAT_OPTIONS: { id: QatItemId; label: string }[] = [
   { id: 'saveMd', label: 'Export Markdown (.md)' },
   { id: 'pageBreak', label: 'Insert Page Break' },
   { id: 'print', label: 'Print Document' },
-  { id: 'pdf', label: 'PDF Studio & Export' },
+  { id: 'pdf', label: 'Print Preview' },
 ];
 
 const ALL_TAB_OPTIONS: { id: Exclude<RibbonTab, 'file'>; label: string }[] = [

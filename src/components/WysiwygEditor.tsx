@@ -16,6 +16,7 @@ export interface WysiwygHandle {
   applyCommand: (cmd: RibbonCommand) => void;
   insertHtml: (html: string) => void;
   focus: () => void;
+  syncFromDom: () => void;
 }
 
 interface WysiwygEditorProps {
@@ -656,6 +657,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       focus: () => editorRef.current?.focus(),
       insertHtml: (html: string) => insertHtmlAtCursor(html),
       applyCommand: (cmd: RibbonCommand) => executeCommand(cmd),
+      syncFromDom: () => emitMarkdownNow(),
     }));
 
     const selectMediaElement = (el: HTMLElement | null) => {

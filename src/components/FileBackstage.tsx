@@ -625,7 +625,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
               <div style={exportCardStyle}>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>Print Preview &amp; PDF Studio</div>
+                  <div style={{ fontWeight: 700, fontSize: 15 }}>Print Preview</div>
                   <p style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 4 }}>
                     Inspect every paginated sheet side-by-side before printing on Windows 11, adjust page setup, or export a multi-page <code>.pdf</code>.
                   </p>
