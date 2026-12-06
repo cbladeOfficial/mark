@@ -400,6 +400,7 @@
           <li><a class="nav-link" href="#customization">13. Themes, Spellcheck &amp; Projects</a></li>
           <li><a class="nav-link" href="#export">14. Printing, Print Preview &amp; PDF Export</a></li>
           <li><a class="nav-link" href="#android-mobile">15. Android App &amp; Phone Interface</a></li>
+          <li><a class="nav-link" href="#ota-updates">16. Automatic OTA Updates</a></li>
         </ul>
       </aside>
 
@@ -675,6 +676,34 @@
             <li><strong>Phone-Friendly Menu Drawer</strong>: On narrow viewports and phones, the wide desktop ribbon transforms automatically into a compact top bar with a slide-over categorized <strong>Mark Menu</strong> drawer and a sticky horizontal quick-format bottom dock.</li>
             <li><strong>Stacked Split View &amp; Native Sharing</strong>: Split view stacks editor and preview vertically for comfortable reading on phones, and PDF/Markdown exports invoke the Android native Share &amp; Save sheet.</li>
           </ul>
+        </section>
+
+        <section class="doc-section" id="ota-updates">
+          <h2>16. Automatic OTA Updates</h2>
+          <p>
+            Mark supports Over-The-Air (OTA) updates across Desktop and Android by checking official GitHub Releases and verifying downloaded installers with SHA-256 digests before staging or installing.
+          </p>
+          <h3>Opening Settings &amp; User Controls</h3>
+          <p>
+            Open <strong>Settings &amp; OTA Updates</strong> from the Title Bar gear icon, <strong>View &rarr; Settings</strong>, <strong>File &rarr; Settings &amp; Updates</strong>, <strong>About Mark &rarr; Settings &amp; Updates</strong>, or <strong>Mark Menu &rarr; Settings &amp; OTA Updates</strong> on phones:
+          </p>
+          <ul>
+            <li><strong>Enable Automatic OTA Updates</strong>: Checks GitHub Releases shortly after startup and periodically every 6 hours. Turn this off at any time to disable background update checks (<strong>Auto-Updates Off</strong>) while keeping manual checking available via <strong>Check for Updates</strong>.</li>
+            <li><strong>Auto-Download &amp; Stage Verified Updates</strong>: Downloads verified installers automatically in the background and notifies you via a non-blocking status banner when an update is ready to apply.</li>
+          </ul>
+          <div class="grid-2">
+            <div class="card">
+              <h4>Desktop (Windows, macOS &amp; Linux)</h4>
+              <p>Detects Setup and portable Windows <code>.exe</code> builds, macOS <code>.dmg</code> / <code>.zip</code>, and Linux <code>.AppImage</code> / <code>.deb</code>. Verifies SHA-256 checksums, prompts with <strong>Install &amp; Relaunch</strong>, and applies staged Windows updates on relaunch or exit.</p>
+            </div>
+            <div class="card">
+              <h4>Android App &amp; Web Studio</h4>
+              <p>On Android, the native <code>MarkUpdater</code> plugin downloads the release <code>.apk</code> to app cache, verifies its SHA-256 checksum, prompts for unknown-app install permission if unset, and starts the system installer. Web builds show update availability with a direct release download link.</p>
+            </div>
+          </div>
+          <div class="callout">
+            Preference changes persist locally and synchronize immediately with the Electron updater so disabled automatic updates stay off across restarts.
+          </div>
         </section>
 
         <footer class="doc-foot">
