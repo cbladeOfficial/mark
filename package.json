@@ -31,7 +31,8 @@
       "electron/**/*",
       "build/**/*",
       "docs/**/*",
-      "public/favicon.svg"
+      "public/favicon.svg",
+      "!node_modules/**/*"
     ],
     "extraResources": [
       {
@@ -53,7 +54,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "installerIcon": "build/icon.ico",
-      "uninstallerIcon": "build/icon.ico"
+      "uninstallerIcon": "build/icon.ico",
+      "include": "build/installer.nsh"
     },
     "mac": {
       "icon": "build/icon.png",
