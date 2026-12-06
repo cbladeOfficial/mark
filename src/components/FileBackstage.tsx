@@ -26,7 +26,7 @@ interface FileBackstageProps {
   open: boolean;
   onClose: () => void;
   projects: MarkProject[];
-  activeProject: MarkProject;
+  activeProject?: MarkProject;
   onSelectProject: (id: string) => void;
   onCreateFromTemplate: (template: DocumentTemplate) => void;
   onDuplicateProject: (project: MarkProject) => void;
@@ -80,12 +80,14 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
           setConfirmDeleteId(null);
           return;
         }
-        onClose();
+        if (activeProject) {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, editingId, confirmDeleteId, onClose]);
+  }, [open, editingId, confirmDeleteId, onClose, activeProject]);
 
   if (!open) return null;
 
@@ -125,15 +127,17 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
           color: 'var(--ui-ribbon-text)',
         }}
       >
-        <button
-          type="button"
-          className="qat-btn"
-          style={{ justifyContent: 'flex-start', padding: '8px 10px', marginBottom: 12 }}
-          onClick={onClose}
-        >
-          <ArrowLeft size={16} strokeWidth={1.75} />
-          <span>Back to Document</span>
-        </button>
+        {activeProject && (
+          <button
+            type="button"
+            className="qat-btn"
+            style={{ justifyContent: 'flex-start', padding: '8px 10px', marginBottom: 12 }}
+            onClick={onClose}
+          >
+            <ArrowLeft size={16} strokeWidth={1.75} />
+            <span>Back to Document</span>
+          </button>
+        )}
 
         <div style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 600, padding: '0 10px 10px' }}>
           Mark
@@ -162,6 +166,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
         <button
           type="button"
           className={`qat-btn ${section === 'export' ? 'active' : ''}`}
+          disabled={!activeProject}
           style={{ justifyContent: 'flex-start', padding: '10px 12px' }}
           onClick={() => setSection('export')}
         >
@@ -267,7 +272,61 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
               </div>
             </div>
 
-            {filtered.length === 0 ? (
+            {projects.length === 0 ? (
+              <div
+                style={{
+                  padding: 40,
+                  textAlign: 'center',
+                  background: 'var(--ui-surface)',
+                  border: '1px dashed var(--ui-border)',
+                  borderRadius: 'var(--radius-lg)',
+                  color: 'var(--ui-text-muted)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 14,
+                }}
+              >
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: 'var(--ui-text)' }}>
+                  No Saved Documents
+                </div>
+                <p style={{ margin: 0, maxWidth: 440, fontSize: 13.5, lineHeight: 1.5 }}>
+                  Click <strong>New Blank</strong> to create a fresh document, start from a template, or open an existing Markdown/project file.
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                  <button
+                    type="button"
+                    className="ui-btn ui-btn-solid"
+                    style={{ height: 34, padding: '0 14px' }}
+                    onClick={() => {
+                      onCreateFromTemplate({ id: 'blank', name: 'Untitled Document', description: '', content: '' });
+                      onClose();
+                    }}
+                  >
+                    <Plus size={15} strokeWidth={2} />
+                    <span>New Blank</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ui-btn"
+                    style={{ height: 34, padding: '0 12px', border: '1px solid var(--ui-border)' }}
+                    onClick={() => setSection('new')}
+                  >
+                    <FilePlus2 size={15} strokeWidth={1.75} />
+                    <span>Browse Templates</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="ui-btn"
+                    style={{ height: 34, padding: '0 12px', border: '1px solid var(--ui-border)' }}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={15} strokeWidth={1.75} />
+                    <span>Open File</span>
+                  </button>
+                </div>
+              </div>
+            ) : filtered.length === 0 ? (
               <div
                 style={{
                   padding: 36,
@@ -289,7 +348,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                 }}
               >
                 {filtered.map((proj) => {
-                  const isCurrent = proj.id === activeProject.id;
+                  const isCurrent = Boolean(activeProject && proj.id === activeProject.id);
                   const isConfirmingDelete = confirmDeleteId === proj.id;
                   const isEditing = editingId === proj.id;
                   const plainText = proj.content
@@ -413,7 +472,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                       {isConfirmingDelete ? (
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                           <span style={{ fontSize: 12, fontWeight: 600, color: '#B91C1C' }}>
-                            {projects.length === 1 ? 'Reset to blank?' : 'Delete project?'}
+                            Delete project?
                           </span>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <button
@@ -555,7 +614,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
           </div>
         )}
 
-        {section === 'export' && (
+        {section === 'export' && activeProject && (
           <div style={{ maxWidth: 860 }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: '0 0 6px' }}>
               Export &amp; Print Studio

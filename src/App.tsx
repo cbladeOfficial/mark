@@ -173,11 +173,11 @@ export function App() {
       document.documentElement.dataset.electron = 'true';
       document.documentElement.dataset.platform = window.markDesktop.platform || 'win32';
       // Make Windows caption buttons prominent black whenever light FileBackstage covers the top bar
-      const lightOverlayTop = fileBackstageOpen && uiTheme.mode !== 'dark';
+      const lightOverlayTop = (fileBackstageOpen || projects.length === 0) && uiTheme.mode !== 'dark';
       const symbolColor = lightOverlayTop ? '#000000' : uiTheme.ribbonText;
       window.markDesktop.setTitleBarOverlay?.({ symbolColor }).catch(() => {});
     }
-  }, [uiTheme, fileBackstageOpen]);
+  }, [uiTheme, fileBackstageOpen, projects.length]);
 
   // Persist Toolbar & Ribbon Preferences
   useEffect(() => {
@@ -211,9 +211,7 @@ export function App() {
 
   // Persist active project ID
   useEffect(() => {
-    if (activeProject) {
-      saveActiveProjectId(activeProject.id);
-    }
+    saveActiveProjectId(activeProject ? activeProject.id : '');
   }, [activeProject]);
 
   // Auto-save projects to localStorage with brief "Saving..." feedback
@@ -335,6 +333,26 @@ export function App() {
     [FONT_SIZE_STEPS, activeFormats.fontSize, activeProject?.pageConfig.defaultFontSizePt, dispatchRibbonCommand]
   );
 
+  const handleCreateFromTemplate = useCallback(
+    (tpl: DocumentTemplate) => {
+      if (autoSaveTimerRef.current) {
+        window.clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+      const created = createProject(tpl.name, tpl.content);
+      setProjects((prev) => {
+        const next = [created, ...prev];
+        saveProjects(next);
+        return next;
+      });
+      setActiveId(created.id);
+      setUndoStack([]);
+      setRedoStack([]);
+      setSaveState('saved');
+    },
+    []
+  );
+
   // Global Keyboard Shortcuts (Zoom, Font Size, MS Word Formatting, Navigation & Export)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -342,6 +360,14 @@ export function App() {
       if (!mod) return;
 
       const lower = e.key.toLowerCase();
+      if (!activeProject) {
+        if (e.altKey && lower === 'n') {
+          e.preventDefault();
+          handleCreateFromTemplate({ id: 'blank', name: 'Untitled Document', description: '', content: '' });
+          setFileBackstageOpen(false);
+        }
+        return;
+      }
       const target = e.target as HTMLElement | null;
       const inPlainInput =
         target instanceof HTMLInputElement ||
@@ -525,7 +551,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
-  }, [activeProject, dispatchRibbonCommand, handleRedo, handleUndo, projects, stepFontSize]);
+  }, [activeProject, dispatchRibbonCommand, handleCreateFromTemplate, handleRedo, handleUndo, projects, stepFontSize]);
 
   // Ctrl + Mouse Wheel smooth zoom across the workspace
   useEffect(() => {
@@ -661,11 +687,12 @@ export function App() {
       try {
         const parsed = JSON.parse(text) as MarkProject;
         if (parsed && typeof parsed.content === 'string') {
+          const base = createProject(parsed.title || file.name.replace(/\.json$/i, ''), parsed.content);
           const imported: MarkProject = {
-            ...createProject(parsed.title || file.name.replace(/\.json$/i, ''), parsed.content),
-            pageConfig: parsed.pageConfig || activeProject.pageConfig,
-            header: parsed.header || activeProject.header,
-            footer: parsed.footer || activeProject.footer,
+            ...base,
+            pageConfig: parsed.pageConfig || base.pageConfig,
+            header: parsed.header || base.header,
+            footer: parsed.footer || base.footer,
           };
           const next = [imported, ...projects];
           setProjects(next);
@@ -695,21 +722,6 @@ export function App() {
     } finally {
       setExportingProgress(null);
     }
-  };
-
-  const handleCreateFromTemplate = (tpl: DocumentTemplate) => {
-    if (autoSaveTimerRef.current) {
-      window.clearTimeout(autoSaveTimerRef.current);
-      autoSaveTimerRef.current = null;
-    }
-    const created = createProject(tpl.name, tpl.content);
-    const next = [created, ...projects];
-    setProjects(next);
-    saveProjects(next);
-    setActiveId(created.id);
-    setUndoStack([]);
-    setRedoStack([]);
-    setSaveState('saved');
   };
 
   const handleDuplicateProject = (proj: MarkProject) => {
@@ -753,19 +765,20 @@ export function App() {
       autoSaveTimerRef.current = null;
     }
     const remaining = projects.filter((p) => p.id !== id);
+    setProjects(remaining);
+    saveProjects(remaining);
     if (remaining.length === 0) {
-      const fresh = createProject('Untitled Document', '');
-      const next = [fresh];
-      setProjects(next);
-      saveProjects(next);
-      setActiveId(fresh.id);
+      setActiveId('');
+      saveActiveProjectId('');
       setUndoStack([]);
       setRedoStack([]);
+      setPdfStudioOpen(false);
+      setAiCopilotState({ open: false, selectedText: '' });
+      setHeaderFooterOpen(false);
+      setFileBackstageOpen(true);
       setSaveState('saved');
       return;
     }
-    setProjects(remaining);
-    saveProjects(remaining);
     if (activeId === id) {
       setActiveId(remaining[0].id);
       setUndoStack([]);
@@ -807,7 +820,47 @@ export function App() {
     }
   };
 
-  if (!activeProject) return null;
+  if (!activeProject) {
+    return (
+      <div className="app-shell">
+        <FileBackstage
+          open={true}
+          onClose={() => {}}
+          projects={projects}
+          activeProject={undefined}
+          onSelectProject={(id) => {
+            setActiveId(id);
+            setUndoStack([]);
+            setRedoStack([]);
+            setFileBackstageOpen(false);
+          }}
+          onCreateFromTemplate={(tpl) => {
+            handleCreateFromTemplate(tpl);
+            setFileBackstageOpen(false);
+          }}
+          onDuplicateProject={handleDuplicateProject}
+          onRenameProject={handleRenameProject}
+          onDeleteProject={handleDeleteProject}
+          onImportFile={(file) => {
+            void handleImportFile(file);
+            setFileBackstageOpen(false);
+          }}
+          onOpenPdfStudio={() => {}}
+          onPrint={() => {}}
+          onExportMarkdown={() => {}}
+          onExportHtml={() => {}}
+          onExportProjectJson={() => {}}
+          onOpenAbout={() => setAboutOpen(true)}
+          onOpenDocs={openDocumentation}
+        />
+        <AboutModal
+          open={aboutOpen}
+          onClose={() => setAboutOpen(false)}
+          onOpenDocs={openDocumentation}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="app-shell">
