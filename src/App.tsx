@@ -3,6 +3,8 @@ import katex from 'katex';
 import type {
   HeaderFooterConfig,
   MarkProject,
+  OtaUpdatePreferences,
+  OtaUpdateState,
   PageConfig,
   RibbonTab,
   SpellcheckPreferences,
@@ -15,12 +17,14 @@ import {
   createProject,
   getDetectedSystemLocale,
   loadActiveProjectId,
+  loadOtaPrefs,
   loadProjects,
   loadSpellcheckPrefs,
   loadToolbarPrefs,
   loadUITheme,
   resolveEnglishSpellcheckLocale,
   saveActiveProjectId,
+  saveOtaPrefs,
   saveProjects,
   saveSpellcheckPrefs,
   saveToolbarPrefs,
@@ -75,6 +79,12 @@ import {
 import { renderSectionToHtml } from './engine/markdownEngine';
 import type { AICopilotResult } from './engine/aiDocumentEngine';
 import { isAndroidNative } from './utils/androidZoom';
+import { SettingsModal } from './components/SettingsModal';
+import {
+  checkForOtaUpdates,
+  getInitialOtaState,
+  triggerOtaInstallOrDownload,
+} from './engine/otaUpdater';
 
 export function App() {
   const [projects, setProjects] = useState<MarkProject[]>(() => loadProjects());
@@ -82,6 +92,8 @@ export function App() {
   const [uiTheme, setUiTheme] = useState<UIThemeConfig>(() => loadUITheme());
   const [toolbarPrefs, setToolbarPrefs] = useState<ToolbarPreferences>(() => loadToolbarPrefs());
   const [spellcheckPrefs, setSpellcheckPrefs] = useState<SpellcheckPreferences>(() => loadSpellcheckPrefs());
+  const [otaPrefs, setOtaPrefs] = useState<OtaUpdatePreferences>(() => loadOtaPrefs());
+  const [otaState, setOtaState] = useState<OtaUpdateState>(() => getInitialOtaState(loadOtaPrefs()));
   const [systemLocale, setSystemLocale] = useState<string>(() => getDetectedSystemLocale());
 
   const activeProject = useMemo(
@@ -132,6 +144,8 @@ export function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [customizeToolbarOpen, setCustomizeToolbarOpen] = useState(false);
   const [spellcheckModalOpen, setSpellcheckModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [otaBannerDismissed, setOtaBannerDismissed] = useState(false);
   const [docFindOpen, setDocFindOpen] = useState(false);
   const [docFindQuery, setDocFindQuery] = useState('');
   const [docReplaceQuery, setDocReplaceQuery] = useState('');
@@ -235,6 +249,72 @@ export function App() {
       locale: activeSpellLocale,
     }).catch(() => {});
   }, [spellcheckPrefs, activeSpellLocale]);
+
+  // Persist OTA update preferences & keep Electron background updater synced
+  const updateOtaPrefs = useCallback((patch: Partial<OtaUpdatePreferences>) => {
+    setOtaPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveOtaPrefs(next);
+      window.markDesktop?.setOtaConfig?.({
+        autoCheck: next.autoCheck,
+        autoDownloadAndInstall: next.autoDownloadAndInstall,
+      }).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const unsub = window.markDesktop?.onOtaStatus?.((nextState) => {
+      setOtaState(nextState);
+      if (nextState.lastCheckedAt) {
+        setOtaPrefs((prev) => {
+          const next = { ...prev, lastCheckedAt: nextState.lastCheckedAt };
+          saveOtaPrefs(next);
+          return next;
+        });
+      }
+      if (nextState.stage === 'ready') {
+        setOtaBannerDismissed(false);
+      }
+    });
+
+    if (window.markDesktop?.isElectron) {
+      window.markDesktop.setOtaConfig?.({
+        autoCheck: otaPrefs.autoCheck,
+        autoDownloadAndInstall: otaPrefs.autoDownloadAndInstall,
+      }).catch(() => {});
+      window.markDesktop.getOtaInfo?.()
+        .then((info) => {
+          if (info?.state) setOtaState(info.state);
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      unsub?.();
+    };
+    // Run subscription once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Automatic OTA update check on Android & Web when enabled (Electron runs checks in main process)
+  useEffect(() => {
+    if (window.markDesktop?.isElectron) return;
+    if (!otaPrefs.autoCheck) {
+      return;
+    }
+
+    const runAutoCheck = () => {
+      void checkForOtaUpdates(otaPrefs, setOtaState, (patch) => updateOtaPrefs(patch));
+    };
+
+    const initialTimer = window.setTimeout(runAutoCheck, 4500);
+    const periodicTimer = window.setInterval(runAutoCheck, 6 * 60 * 60 * 1000);
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(periodicTimer);
+    };
+  }, [otaPrefs, updateOtaPrefs]);
 
   // Persist active project ID
   useEffect(() => {
@@ -998,11 +1078,28 @@ export function App() {
           onExportProjectJson={() => {}}
           onOpenAbout={() => setAboutOpen(true)}
           onOpenDocs={openDocumentation}
+          onOpenSettings={() => setSettingsModalOpen(true)}
         />
         <AboutModal
           open={aboutOpen}
           onClose={() => setAboutOpen(false)}
           onOpenDocs={openDocumentation}
+          onOpenSettings={() => setSettingsModalOpen(true)}
+        />
+        <SettingsModal
+          open={settingsModalOpen}
+          onClose={() => setSettingsModalOpen(false)}
+          otaPrefs={otaPrefs}
+          otaState={otaState}
+          onUpdateOtaPrefs={updateOtaPrefs}
+          onCheckNow={() =>
+            void checkForOtaUpdates(otaPrefs, setOtaState, (patch) => updateOtaPrefs(patch))
+          }
+          onInstallOrDownload={() =>
+            void triggerOtaInstallOrDownload(otaState, setOtaState, (patch) => updateOtaPrefs(patch))
+          }
+          onOpenCustomizeToolbar={() => setCustomizeToolbarOpen(true)}
+          onOpenSpellcheck={() => setSpellcheckModalOpen(true)}
         />
       </div>
     );
@@ -1059,6 +1156,7 @@ export function App() {
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
         onPrint={() => setPdfStudioOpen(true)}
         onOpenDocs={openDocumentation}
+        onOpenSettings={() => setSettingsModalOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
         zoom={zoom}
         onZoomChange={setZoom}
@@ -1088,6 +1186,8 @@ export function App() {
             onOpenPdfStudio={() => setPdfStudioOpen(true)}
             onPrint={() => setPdfStudioOpen(true)}
             onOpenThemeDrawer={() => setThemeDrawerOpen((v) => !v)}
+            onOpenSettings={() => setSettingsModalOpen(true)}
+            hasUpdateReady={otaState.stage === 'ready' || otaState.stage === 'available'}
             onOpenAbout={() => setAboutOpen(true)}
             qatItems={toolbarPrefs.qatItems}
             onOpenCustomizeToolbar={() => setCustomizeToolbarOpen(true)}
@@ -1157,6 +1257,7 @@ export function App() {
         onOpenPdfStudio={() => setPdfStudioOpen(true)}
         onOpenDocs={openDocumentation}
         onOpenFind={openFindBar}
+        onOpenSettings={() => setSettingsModalOpen(true)}
         activeFormats={activeFormats}
       />
 
@@ -1360,6 +1461,7 @@ export function App() {
         onExportProjectJson={() => downloadProjectJson(activeProject)}
         onOpenAbout={() => setAboutOpen(true)}
         onOpenDocs={openDocumentation}
+        onOpenSettings={() => setSettingsModalOpen(true)}
       />
 
       {/* Studio Modals & Customizers */}
@@ -1432,7 +1534,95 @@ export function App() {
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
         onOpenDocs={openDocumentation}
+        onOpenSettings={() => setSettingsModalOpen(true)}
       />
+
+      <SettingsModal
+        open={settingsModalOpen}
+        onClose={() => setSettingsModalOpen(false)}
+        otaPrefs={otaPrefs}
+        otaState={otaState}
+        onUpdateOtaPrefs={updateOtaPrefs}
+        onCheckNow={() =>
+          void checkForOtaUpdates(otaPrefs, setOtaState, (patch) => updateOtaPrefs(patch))
+        }
+        onInstallOrDownload={() =>
+          void triggerOtaInstallOrDownload(otaState, setOtaState, (patch) => updateOtaPrefs(patch))
+        }
+        onOpenTheme={() => setThemeDrawerOpen(true)}
+        onOpenCustomizeToolbar={() => setCustomizeToolbarOpen(true)}
+        onOpenSpellcheck={() => setSpellcheckModalOpen(true)}
+      />
+
+      {!otaBannerDismissed &&
+        (otaState.stage === 'ready' ||
+          (otaState.stage === 'available' && !otaPrefs.autoDownloadAndInstall)) && (
+          <div
+            className="no-print"
+            role="status"
+            aria-live="polite"
+            style={{
+              position: 'fixed',
+              right: 16,
+              bottom: 40,
+              zIndex: 68,
+              maxWidth: 360,
+              padding: '10px 14px',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--ui-surface-elevated)',
+              color: 'var(--ui-text)',
+              border: '1px solid var(--ui-primary)',
+              boxShadow: 'var(--shadow-modal)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ fontWeight: 700, fontSize: 13 }}>
+              {otaState.stage === 'ready'
+                ? `Mark ${otaState.latestTag || ''} Ready to Install`
+                : `Mark ${otaState.latestTag || ''} Update Available`}
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--ui-text-muted)' }}>
+              {otaState.message}
+            </div>
+            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="ui-btn"
+                style={{ border: '1px solid var(--ui-border)' }}
+                onClick={() => setOtaBannerDismissed(true)}
+              >
+                Later
+              </button>
+              <button
+                type="button"
+                className="ui-btn"
+                style={{ border: '1px solid var(--ui-border)' }}
+                onClick={() => setSettingsModalOpen(true)}
+              >
+                Settings
+              </button>
+              <button
+                type="button"
+                className="ui-btn ui-btn-solid"
+                onClick={() =>
+                  void triggerOtaInstallOrDownload(otaState, setOtaState, (patch) =>
+                    updateOtaPrefs(patch)
+                  )
+                }
+              >
+                {otaState.stage === 'ready'
+                  ? isAndroidNative()
+                    ? 'Install APK'
+                    : window.markDesktop?.isElectron
+                      ? 'Install & Relaunch'
+                      : 'Open Release'
+                  : 'Download'}
+              </button>
+            </div>
+          </div>
+        )}
 
       <CustomizeToolbarModal
         open={customizeToolbarOpen}

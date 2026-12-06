@@ -17,6 +17,7 @@ import {
   Save,
   SeparatorHorizontal,
   SlidersHorizontal,
+  Settings,
 } from 'lucide-react';
 import type { QatItemId, ViewMode } from '../types/document';
 
@@ -39,6 +40,8 @@ interface TitleBarProps {
   onOpenPdfStudio: () => void;
   onPrint: () => void;
   onOpenThemeDrawer: () => void;
+  onOpenSettings: () => void;
+  hasUpdateReady?: boolean;
   onOpenAbout: () => void;
   qatItems: QatItemId[];
   onOpenCustomizeToolbar: () => void;
@@ -63,6 +66,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
   onOpenPdfStudio,
   onPrint,
   onOpenThemeDrawer,
+  onOpenSettings,
+  hasUpdateReady = false,
   onOpenAbout,
   qatItems,
   onOpenCustomizeToolbar,
@@ -270,6 +275,31 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         >
           <Palette size={15} strokeWidth={1.75} />
           <span>Design &amp; Theme</span>
+        </button>
+
+        <button
+          type="button"
+          className="qat-btn"
+          onClick={onOpenSettings}
+          title="Settings & Automatic OTA Updates"
+          aria-label="Settings and Updates"
+          style={{ position: 'relative' }}
+        >
+          <Settings size={15} strokeWidth={1.75} />
+          {hasUpdateReady && (
+            <span
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: 4,
+                right: 4,
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background: 'var(--ui-secondary)',
+              }}
+            />
+          )}
         </button>
 
         <button

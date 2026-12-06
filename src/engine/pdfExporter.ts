@@ -1,4 +1,4 @@
-import type { MarkProject, PaginatedPage } from '../types/document';
+import type { MarkProject, OtaUpdatePreferences, OtaUpdateState, PaginatedPage } from '../types/document';
 import { getPageDimensionsPx } from '../styles/themes';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
@@ -45,6 +45,19 @@ declare global {
       }>;
       setTitleBarOverlay?: (opts: { symbolColor: string }) => Promise<{ ok: boolean }>;
       openDocs?: () => Promise<boolean>;
+      getOtaInfo?: () => Promise<{
+        config: OtaUpdatePreferences;
+        state: OtaUpdateState;
+        isPackaged: boolean;
+      }>;
+      setOtaConfig?: (opts: Partial<OtaUpdatePreferences>) => Promise<{
+        config: OtaUpdatePreferences;
+        state: OtaUpdateState;
+      }>;
+      checkOtaUpdate?: (opts?: { autoDownload?: boolean }) => Promise<OtaUpdateState>;
+      downloadOtaUpdate?: () => Promise<OtaUpdateState>;
+      installOtaUpdate?: () => Promise<{ ok: boolean; reason?: string }>;
+      onOtaStatus?: (cb: (state: OtaUpdateState) => void) => () => void;
     };
   }
 }

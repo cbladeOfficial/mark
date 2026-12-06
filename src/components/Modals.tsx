@@ -17,6 +17,7 @@ import {
   Sticker,
   BookOpen,
   ExternalLink,
+  Settings,
 } from 'lucide-react';
 import type {
   HeaderFooterConfig,
@@ -1836,7 +1837,8 @@ export const AboutModal: React.FC<{
   open: boolean;
   onClose: () => void;
   onOpenDocs?: () => void;
-}> = ({ open, onClose, onOpenDocs }) => (
+  onOpenSettings?: () => void;
+}> = ({ open, onClose, onOpenDocs, onOpenSettings }) => (
   <ModalShell open={open} onClose={onClose} title="About Mark" width={420}>
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 12, padding: '8px 6px' }}>
       <svg width="52" height="52" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -1871,7 +1873,21 @@ export const AboutModal: React.FC<{
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        {onOpenSettings && (
+          <button
+            type="button"
+            className="ui-btn"
+            style={{ border: '1px solid var(--ui-border)' }}
+            onClick={() => {
+              onClose();
+              onOpenSettings();
+            }}
+          >
+            <Settings size={14} strokeWidth={1.75} />
+            <span>Settings &amp; Updates</span>
+          </button>
+        )}
         {onOpenDocs && (
           <button
             type="button"

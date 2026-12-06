@@ -43,6 +43,7 @@ import {
   ChevronDown,
   ChevronRight,
   IndentIncrease,
+  Settings,
 } from 'lucide-react';
 import type {
   PageConfig,
@@ -83,6 +84,7 @@ interface MobileToolbarProps {
   onOpenPdfStudio: () => void;
   onPrint: () => void;
   onOpenDocs: () => void;
+  onOpenSettings?: () => void;
   onOpenAbout: () => void;
   zoom: number;
   onZoomChange: (z: number) => void;
@@ -126,6 +128,7 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
   onOpenPdfStudio,
   onPrint,
   onOpenDocs,
+  onOpenSettings,
   onOpenAbout,
   zoom,
   onZoomChange,
@@ -527,6 +530,9 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
                   <MenuAction icon={<FolderOpen size={14} />} label="Saved Projects & Templates" onClick={() => { setDrawerOpen(false); onOpenFileBackstage(); }} />
                   <MenuAction icon={<FileDown size={14} />} label="Print Preview" onClick={() => { setDrawerOpen(false); onOpenPdfStudio(); }} />
                   <MenuAction icon={<Printer size={14} />} label="Print Document" onClick={() => { setDrawerOpen(false); onPrint(); }} />
+                  {onOpenSettings && (
+                    <MenuAction icon={<Settings size={14} />} label="Settings & OTA Updates" onClick={() => { setDrawerOpen(false); onOpenSettings(); }} />
+                  )}
                   <MenuAction icon={<BookOpen size={14} />} label="Documentation & Guide" onClick={() => { setDrawerOpen(false); onOpenDocs(); }} />
                   <MenuAction icon={<Info size={14} />} label="About Mark" onClick={() => { setDrawerOpen(false); onOpenAbout(); }} />
                 </div>

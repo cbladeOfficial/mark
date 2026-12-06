@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, session, Menu, MenuItem } = 
 const path = require('path');
 const fs = require('fs');
 const { exec } = require('child_process');
+const { initOtaUpdater } = require('./otaUpdater.cjs');
 
 const devArg = process.argv.find((a) => a.startsWith('--dev-url='));
 const devUrl = devArg ? devArg.slice('--dev-url='.length) : process.env.VITE_DEV_SERVER_URL;
@@ -337,6 +338,7 @@ ipcMain.handle('mark:open-docs', async () => {
 app.whenReady().then(() => {
   app.setAppUserModelId('com.bladeworks.mark');
   createMainWindow();
+  initOtaUpdater();
   setImmediate(() => {
     const defaultDict = resolveEnglishDictionary(app.getLocale());
     session.defaultSession.setSpellCheckerEnabled(true);

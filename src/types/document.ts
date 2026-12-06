@@ -11,6 +11,40 @@ export interface SpellcheckPreferences {
   localeMode: SpellcheckLocaleMode;
 }
 
+export type OtaUpdateStage =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'downloading'
+  | 'ready'
+  | 'installing'
+  | 'error';
+
+export interface OtaUpdatePreferences {
+  autoCheck: boolean;
+  autoDownloadAndInstall: boolean;
+  lastCheckedAt?: string;
+  lastInstalledDigest?: string;
+}
+
+export interface OtaUpdateState {
+  stage: OtaUpdateStage;
+  currentVersion: string;
+  builtAt: string;
+  platform: string;
+  latestTag?: string;
+  assetName?: string;
+  assetSize?: number;
+  assetDigest?: string;
+  downloadUrl?: string;
+  releaseUrl?: string;
+  progress?: number;
+  message?: string;
+  lastCheckedAt?: string;
+  needsAndroidPermission?: boolean;
+}
+
 export interface ToolbarPreferences {
   qatItems: QatItemId[];
   visibleTabs: Exclude<RibbonTab, 'file'>[];

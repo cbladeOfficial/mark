@@ -6,6 +6,7 @@ import type {
   ToolbarPreferences,
   SpellcheckPreferences,
   SpellcheckLocaleMode,
+  OtaUpdatePreferences,
 } from '../types/document';
 import { THEME_PRESETS } from '../styles/themes';
 
@@ -15,6 +16,12 @@ const THEME_KEY = 'mark_ui_theme_v2';
 const TOOLBAR_PREFS_KEY = 'mark_toolbar_prefs_v1';
 const SPELLCHECK_PREFS_KEY = 'mark_spellcheck_prefs_v1';
 const HEADER_FOOTER_DEFAULTS_KEY = 'mark_header_footer_defaults_v1';
+const OTA_PREFS_KEY = 'mark_ota_prefs_v1';
+
+export const DEFAULT_OTA_PREFS: OtaUpdatePreferences = {
+  autoCheck: true,
+  autoDownloadAndInstall: true,
+};
 
 export const DEFAULT_SPELLCHECK_PREFS: SpellcheckPreferences = {
   enabled: true,
@@ -323,6 +330,34 @@ export function loadSpellcheckPrefs(): SpellcheckPreferences {
 export function saveSpellcheckPrefs(prefs: SpellcheckPreferences): void {
   try {
     localStorage.setItem(SPELLCHECK_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadOtaPrefs(): OtaUpdatePreferences {
+  try {
+    const raw = localStorage.getItem(OTA_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<OtaUpdatePreferences>;
+      return {
+        autoCheck: typeof parsed.autoCheck === 'boolean' ? parsed.autoCheck : true,
+        autoDownloadAndInstall:
+          typeof parsed.autoDownloadAndInstall === 'boolean' ? parsed.autoDownloadAndInstall : true,
+        lastCheckedAt: typeof parsed.lastCheckedAt === 'string' ? parsed.lastCheckedAt : undefined,
+        lastInstalledDigest:
+          typeof parsed.lastInstalledDigest === 'string' ? parsed.lastInstalledDigest : undefined,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return DEFAULT_OTA_PREFS;
+}
+
+export function saveOtaPrefs(prefs: OtaUpdatePreferences): void {
+  try {
+    localStorage.setItem(OTA_PREFS_KEY, JSON.stringify(prefs));
   } catch {
     // ignore
   }

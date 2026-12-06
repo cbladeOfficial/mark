@@ -57,6 +57,7 @@ import {
   BookOpen,
   IndentIncrease,
   Search,
+  Settings,
 } from 'lucide-react';
 import { FontPickerDropdown } from './FontPickerDropdown';
 import type {
@@ -148,6 +149,7 @@ interface RibbonProps {
   onOpenPdfStudio: () => void;
   onOpenDocs: () => void;
   onOpenFind?: () => void;
+  onOpenSettings?: () => void;
   activeFormats: {
     bold: boolean;
     italic: boolean;
@@ -230,6 +232,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
   onOpenPdfStudio,
   onOpenDocs,
   onOpenFind,
+  onOpenSettings,
   activeFormats,
 }) => {
   const [textColor, setTextColor] = React.useState('#B91C1C');
@@ -1433,6 +1436,17 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     <BookOpen size={18} strokeWidth={1.75} />
                     <span>User Guide</span>
                   </button>
+                  {onOpenSettings && (
+                    <button
+                      type="button"
+                      className="ribbon-tool-tall"
+                      onClick={onOpenSettings}
+                      title="Open Settings & Automatic OTA Updates"
+                    >
+                      <Settings size={18} strokeWidth={1.75} />
+                      <span>Settings</span>
+                    </button>
+                  )}
                 </div>
                 <div className="ribbon-group-label">Output &amp; Help</div>
               </div>
