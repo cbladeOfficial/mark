@@ -852,9 +852,14 @@ html[data-electron='true'][data-platform='darwin'] .title-bar {
   border-radius: 4px;
 }
 
-.doc-content svg {
+.doc-content svg:not(.katex svg) {
   max-width: 100%;
   height: auto;
+}
+
+.doc-content .katex svg {
+  max-width: none;
+  height: inherit;
 }
 
 .stock-svg-preview {

@@ -252,6 +252,7 @@ export function renderSectionToHtml(rawSection: string): string {
       'width',
       'height',
       'viewBox',
+      'preserveAspectRatio',
       'fill',
       'stroke',
       'stroke-width',
