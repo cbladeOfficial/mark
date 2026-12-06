@@ -304,7 +304,7 @@ async function downloadPendingUpdate() {
       broadcastState({
         stage: 'downloading',
         progress: 0,
-        message: `Downloading ${pendingAsset.name}...`,
+        message: 'Downloading update...',
       });
 
       const verifiedDigest = await downloadFileWithSha256(
@@ -315,7 +315,7 @@ async function downloadPendingUpdate() {
           broadcastState({
             stage: 'downloading',
             progress: pct,
-            message: `Downloading ${pendingAsset.name} (${pct}%)...`,
+            message: `Downloading update (${pct}%)...`,
           });
         }
       );
@@ -327,7 +327,7 @@ async function downloadPendingUpdate() {
         stage: 'ready',
         progress: 100,
         assetDigest: readyDigest,
-        message: `Update ${currentState.latestTag || ''} verified and ready to install.`,
+        message: 'Update ready to install.',
       });
     } catch (err) {
       broadcastState({
@@ -357,7 +357,7 @@ async function checkForUpdate(options = {}) {
       stage: 'checking',
       currentVersion: buildInfo.version,
       builtAt: buildInfo.builtAt,
-      message: 'Checking GitHub Releases for updates...',
+      message: 'Checking for updates...',
     });
 
     try {
@@ -370,7 +370,7 @@ async function checkForUpdate(options = {}) {
         broadcastState({
           stage: 'up-to-date',
           lastCheckedAt: nowIso,
-          message: 'No installer asset found for this OS on the latest release.',
+          message: 'You are on the latest version.',
         });
         return currentState;
       }
@@ -394,7 +394,7 @@ async function checkForUpdate(options = {}) {
           downloadUrl: asset.browser_download_url,
           releaseUrl: release.html_url,
           lastCheckedAt: nowIso,
-          message: `Update ${tag} (${asset.name}) is available.`,
+          message: `Update ${tag} is available.`,
         });
 
         if (autoDownload && app.isPackaged) {
@@ -406,7 +406,7 @@ async function checkForUpdate(options = {}) {
           stage: 'up-to-date',
           latestTag: tag,
           lastCheckedAt: nowIso,
-          message: `Mark ${buildInfo.version} is up to date.`,
+          message: 'You are on the latest version.',
         });
       }
     } catch (err) {
@@ -440,7 +440,7 @@ function installReadyUpdate(relaunch = true) {
 
   broadcastState({
     stage: 'installing',
-    message: 'Applying verified update...',
+    message: 'Applying update...',
   });
 
   if (process.platform === 'win32') {

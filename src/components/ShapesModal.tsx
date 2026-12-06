@@ -385,7 +385,7 @@ const ShapesModalBody: React.FC<{
   );
 
   return (
-    <ModalShell open onClose={onClose} title="Shapes & Quick Diagram Studio" width={880}>
+    <ModalShell open onClose={onClose} title="Shapes & Diagrams" width={880}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <div style={{ display: 'inline-flex', gap: 4, background: 'var(--ui-surface)', padding: 3, borderRadius: 'var(--radius-md)', border: '1px solid var(--ui-border)' }}>
@@ -702,7 +702,7 @@ const ShapesModalBody: React.FC<{
                   </>
                 ) : (
                   <div style={{ color: 'var(--ui-text-muted)', fontSize: 12 }}>
-                    Click a node on the canvas to edit its label, colors, or connect arrows.
+                    Select a node to edit.
                   </div>
                 )}
 

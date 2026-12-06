@@ -311,7 +311,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
               className="ribbon-tab"
               onClick={onOpenThemeDialog}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-              title="Open Design & Theme Dialog"
+              title="Design & Theme"
             >
               <Palette size={13} strokeWidth={1.75} />
               <span>Design &amp; Theme</span>
@@ -323,7 +323,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
               type="button"
               className="qat-btn"
               onClick={onOpenCustomizeToolbar}
-              title="Customize Quick Access Toolbar & Ribbon Tabs"
+              title="Customize Toolbar"
               aria-label="Customize Ribbon"
             >
               <SlidersHorizontal size={13} strokeWidth={1.75} />
@@ -899,7 +899,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenStyledBoxModal}
-                    title="Insert Styled HTML/CSS Container"
+                    title="Callout Box"
                   >
                     <Box size={17} strokeWidth={1.75} />
                     <span>CSS Box</span>
@@ -908,7 +908,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall active"
                     onClick={onOpenCopilot}
-                    title="Mark AI Document Copilot (Enhance, Page Breaks, Custom Edits)"
+                    title="AI Copilot"
                   >
                     <Sparkles size={17} strokeWidth={1.75} />
                     <span>AI Copilot</span>
@@ -980,7 +980,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenImageModal}
-                    title="Insert Image (URL or SVG/PNG/JPG File)"
+                    title="Insert Image"
                   >
                     <ImageIcon size={18} strokeWidth={1.75} />
                     <span>Image</span>
@@ -989,7 +989,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenStockMediaModal}
-                    title="Insert Online Stock Photos, Clipart & Vector Illustrations"
+                    title="Stock & Illustrations"
                   >
                     <Images size={18} strokeWidth={1.75} />
                     <span>Stock &amp; Art</span>
@@ -998,7 +998,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenShapesModal}
-                    title="Insert Drawing Shapes & Custom Diagrams"
+                    title="Shapes & Diagrams"
                   >
                     <Shapes size={18} strokeWidth={1.75} />
                     <span>Shapes</span>
@@ -1007,7 +1007,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenAiMediaModal}
-                    title="AI Image Finder, Generator & Diagram Synthesizer"
+                    title="AI Media"
                   >
                     <Wand2 size={18} strokeWidth={1.75} />
                     <span>AI Media</span>
@@ -1040,7 +1040,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenStyledBoxModal}
-                    title="Insert Styled HTML/CSS Container"
+                    title="Callout Box"
                   >
                     <Box size={18} strokeWidth={1.75} />
                     <span>Styled Box</span>
@@ -1120,7 +1120,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenJsFieldModal}
-                    title="Custom JS Page Expression Builder"
+                    title="Page Field"
                   >
                     <Code size={18} strokeWidth={1.75} />
                     <span>JS Field</span>
@@ -1263,7 +1263,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenThemeDialog}
-                    title="Open Design & Theme Dialog"
+                    title="Design & Theme"
                   >
                     <Palette size={18} strokeWidth={1.75} />
                     <span>Theme</span>
@@ -1345,7 +1345,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className={`ribbon-tool-tall ${spellcheckEnabled ? 'active' : ''}`}
                     onClick={onOpenSpellcheck}
-                    title="English Spell Checking & Locale"
+                    title="Spellcheck"
                   >
                     <SpellCheck size={18} strokeWidth={1.75} />
                     <span>Spellcheck</span>
@@ -1404,7 +1404,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenPdfStudio}
-                    title="Open Full-Screen Print Preview"
+                    title="Print Preview"
                   >
                     <Eye size={18} strokeWidth={1.75} />
                     <span>Print Preview</span>
@@ -1413,7 +1413,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onPrint}
-                    title="Open OS Print Dialog (Ctrl+P)"
+                    title="Print (Ctrl+P)"
                   >
                     <Printer size={18} strokeWidth={1.75} />
                     <span>Print</span>
@@ -1431,7 +1431,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                     type="button"
                     className="ribbon-tool-tall"
                     onClick={onOpenDocs}
-                    title="Open Complete Local Documentation & User Guide"
+                    title="User Guide"
                   >
                     <BookOpen size={18} strokeWidth={1.75} />
                     <span>User Guide</span>
@@ -1441,7 +1441,7 @@ export const Ribbon: React.FC<RibbonProps> = ({
                       type="button"
                       className="ribbon-tool-tall"
                       onClick={onOpenSettings}
-                      title="Open Settings & Automatic OTA Updates"
+                      title="Settings"
                     >
                       <Settings size={18} strokeWidth={1.75} />
                       <span>Settings</span>

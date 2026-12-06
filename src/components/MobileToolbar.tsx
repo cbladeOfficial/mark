@@ -493,7 +493,7 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
               </DrawerSection>
 
               <DrawerSection
-                title="View, Zoom & Theme"
+                title="View & Theme"
                 expanded={openSection === 'view'}
                 onToggle={() => setOpenSection('view')}
               >
@@ -522,19 +522,19 @@ export const MobileToolbar: React.FC<MobileToolbarProps> = ({
               </DrawerSection>
 
               <DrawerSection
-                title="Projects, Print & Guide"
+                title="Files & Help"
                 expanded={openSection === 'file'}
                 onToggle={() => setOpenSection('file')}
               >
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 6 }}>
-                  <MenuAction icon={<FolderOpen size={14} />} label="Saved Projects & Templates" onClick={() => { setDrawerOpen(false); onOpenFileBackstage(); }} />
+                  <MenuAction icon={<FolderOpen size={14} />} label="Documents" onClick={() => { setDrawerOpen(false); onOpenFileBackstage(); }} />
                   <MenuAction icon={<FileDown size={14} />} label="Print Preview" onClick={() => { setDrawerOpen(false); onOpenPdfStudio(); }} />
-                  <MenuAction icon={<Printer size={14} />} label="Print Document" onClick={() => { setDrawerOpen(false); onPrint(); }} />
+                  <MenuAction icon={<Printer size={14} />} label="Print" onClick={() => { setDrawerOpen(false); onPrint(); }} />
                   {onOpenSettings && (
-                    <MenuAction icon={<Settings size={14} />} label="Settings & OTA Updates" onClick={() => { setDrawerOpen(false); onOpenSettings(); }} />
+                    <MenuAction icon={<Settings size={14} />} label="Settings" onClick={() => { setDrawerOpen(false); onOpenSettings(); }} />
                   )}
-                  <MenuAction icon={<BookOpen size={14} />} label="Documentation & Guide" onClick={() => { setDrawerOpen(false); onOpenDocs(); }} />
-                  <MenuAction icon={<Info size={14} />} label="About Mark" onClick={() => { setDrawerOpen(false); onOpenAbout(); }} />
+                  <MenuAction icon={<BookOpen size={14} />} label="User Guide" onClick={() => { setDrawerOpen(false); onOpenDocs(); }} />
+                  <MenuAction icon={<Info size={14} />} label="About" onClick={() => { setDrawerOpen(false); onOpenAbout(); }} />
                 </div>
               </DrawerSection>
             </div>

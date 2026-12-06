@@ -67,7 +67,7 @@ All projects save automatically to local storage, and documents export directly 
 - **Right-click selection context menu** — Rich context menu for selected text (mini format strip, case conversion, alignment, `Copy as Markdown`, LaTeX/callout wrapping, table operations) and graphics.
 - **Stock images, SVG, and clipart** — Insert local PNG, JPG, or SVG files, search online stock photography, or insert color-customizable vector illustrations and clipart badges.
 - **Full Documentation Website** — Complete offline and repository reference available in [docs/index.html](docs/index.html), also installed locally with desktop builds (`File -> Documentation & Guide`, `View -> User Guide`).
-- **Automatic OTA Updates** — Built-in GitHub Release update checker and SHA-256 verified installer across Desktop (Windows, macOS, Linux) and Android, with user-controlled toggles under **Settings & OTA Updates**.
+- **Automatic OTA Updates** — Built-in GitHub Release update checker and verified installer across Desktop (Windows, macOS, Linux) and Android, with toggles under **Settings**.
 - **English spell checking** — Uses the system locale (with automatic regional detection for `en-US`, `en-GB`, `en-AU`, `en-CA`, and `en-IN`) across both WYSIWYG and Markdown editors, with right-click spelling suggestions and custom dictionary support in the desktop app.
 
 ## Installation
@@ -110,12 +110,12 @@ npm run desktop:dist
 
 Mark includes a cross-platform Over-The-Air (OTA) updater powered by the repository's GitHub Releases (`cbladeOfficial/mark`) with SHA-256 verification and full user control:
 
-- **Where to configure**: Open **Settings & OTA Updates** from the Title Bar gear icon, **View -> Settings**, **File -> Settings & Updates**, **About Mark -> Settings & Updates**, or **Mark Menu -> Settings & OTA Updates** on Android phones.
+- **Where to configure**: Open **Settings** from the Title Bar gear icon, **View -> Settings**, **File -> Settings**, **About -> Settings**, or **Mark Menu -> Settings** on Android phones.
 - **Configurable toggles** (enabled by default, persisted locally):
-  - **Enable Automatic OTA Updates** — Checks for newer versions or updated builds on startup and every 6 hours in the background. Uncheck at any time to switch to manual checks only (`Auto-Updates Off`).
-  - **Auto-Download & Stage Verified Updates** — Automatically downloads the matching platform binary in the background, verifies its SHA-256 digest against the release metadata, and stages it so you can install with one click (or automatically on app exit on Desktop).
+  - **Automatic updates** — Checks for newer versions or updated builds on startup and every 6 hours in the background. Uncheck at any time to switch to manual checks only (`Auto-Update Off`).
+  - **Download updates automatically** — Automatically downloads the matching platform binary in the background, verifies its SHA-256 digest against the release metadata, and stages it so you can install with one click (or automatically on app exit on Desktop).
 - **Platform behavior**:
-  - **Desktop (Windows, macOS, Linux)** — Detects both Setup and portable Windows `.exe` builds, macOS `.dmg` / `.zip`, and Linux `.AppImage` / `.deb`. On Windows Setup builds, choosing **Install & Relaunch** (or quitting while staged) runs a silent NSIS upgrade and relaunches Mark automatically; macOS and Linux open the verified package for installation.
+  - **Desktop (Windows, macOS, Linux)** — Detects both Setup and portable Windows `.exe` builds, macOS `.dmg` / `.zip`, and Linux `.AppImage` / `.deb`. On Windows Setup builds, choosing **Install & Restart** (or quitting while staged) runs a silent NSIS upgrade and relaunches Mark automatically; macOS and Linux open the verified package for installation.
   - **Android** — Downloads and SHA-256 verifies `Mark-1.0.0-android.apk` in the app's cache via the native `MarkUpdater` Capacitor plugin, checks Android's **Install unknown apps** permission if needed, and launches the system package installer.
   - **Web Studio** — Checks GitHub Releases for newer desktop/mobile packages and provides direct manual download links plus a **Check for Updates** trigger at any time.
 

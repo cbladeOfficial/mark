@@ -107,7 +107,7 @@ const AICopilotModalBody: React.FC<{
   };
 
   return (
-    <ModalShell open onClose={onClose} title="Mark AI Document Copilot" width={760}>
+    <ModalShell open onClose={onClose} title="AI Copilot" width={680}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* One-Click Auto Enhance Banner */}
         <div
@@ -125,10 +125,7 @@ const AICopilotModalBody: React.FC<{
         >
           <div>
             <div style={{ fontWeight: 700, fontSize: 13.5, color: 'var(--ui-primary)' }}>
-              Auto-Enhance Document Layout &amp; Styling
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--ui-text-muted)', marginTop: 2 }}>
-              Automatically fixes heading hierarchy, spacing, callout boxes, banners, and inserts balanced page breaks.
+              Auto-Enhance
             </div>
           </div>
           <button
@@ -138,7 +135,7 @@ const AICopilotModalBody: React.FC<{
             onClick={() => void executePrompt('enhance', true)}
           >
             <Wand2 size={14} />
-            <span>{running ? 'Working...' : 'Enhance Whole Document'}</span>
+            <span>{running ? 'Working...' : 'Enhance Document'}</span>
           </button>
         </div>
 
@@ -146,7 +143,7 @@ const AICopilotModalBody: React.FC<{
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
             <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', color: 'var(--ui-text-muted)' }}>
-              Custom Instruction
+              Instruction
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               {hasSelection && (
@@ -166,7 +163,7 @@ const AICopilotModalBody: React.FC<{
                 onClick={() => setShowLlmCfg((v) => !v)}
               >
                 <SlidersHorizontal size={12} />
-                <span>{cfg.useCustomLlm ? `LLM: ${cfg.model}` : 'Offline + LLM Settings'}</span>
+                <span>{cfg.useCustomLlm ? `Model: ${cfg.model}` : 'API Settings'}</span>
               </button>
             </div>
           </div>
@@ -182,7 +179,7 @@ const AICopilotModalBody: React.FC<{
                 void executePrompt(prompt);
               }
             }}
-            placeholder="Tell Mark AI what to do — e.g. 'Add page breaks before every section', 'Convert list to table', 'Format as academic paper', 'Disable footer', or 'Rename title to Report'..."
+            placeholder="Describe edits (e.g. 'Add page breaks', 'Convert list to table', 'Disable footer')..."
             style={{ width: '100%', padding: '8px 10px', fontFamily: 'inherit', fontSize: 13, height: 'auto' }}
           />
 
@@ -234,7 +231,7 @@ const AICopilotModalBody: React.FC<{
                 checked={cfg.useCustomLlm}
                 onChange={(e) => setCfg({ ...cfg, useCustomLlm: e.target.checked })}
               />
-              <span>Use Custom OpenAI / OpenRouter / Local Ollama Endpoint (otherwise uses instant offline engine)</span>
+              <span>Use custom AI endpoint</span>
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 0.8fr', gap: 8 }}>
               <input
@@ -283,7 +280,7 @@ const AICopilotModalBody: React.FC<{
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ui-primary)' }}>
-                Preview Ready ({previewResult.usedProvider === 'llm' ? 'LLM Model' : 'Built-In Engine'})
+                Preview
               </span>
               <button
                 type="button"
@@ -334,7 +331,7 @@ const AICopilotModalBody: React.FC<{
                 }}
               >
                 <Check size={14} />
-                <span>Apply Changes to Document</span>
+                <span>Apply</span>
               </button>
             </div>
           </div>

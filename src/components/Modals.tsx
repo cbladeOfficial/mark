@@ -166,7 +166,7 @@ const LatexModalBody: React.FC<{
   ];
 
   return (
-    <ModalShell open onClose={onClose} title="LaTeX Equation Composer (KaTeX)" width={580}>
+    <ModalShell open onClose={onClose} title="Insert Equation" width={540}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600 }}>
@@ -183,7 +183,7 @@ const LatexModalBody: React.FC<{
               checked={displayMode}
               onChange={() => setDisplayMode(true)}
             />
-            Block Display ($$...$$)
+            Block ($$...$$)
           </label>
         </div>
 
@@ -246,7 +246,7 @@ const LatexModalBody: React.FC<{
             }}
           >
             <Sigma size={15} strokeWidth={1.75} />
-            <span>Apply Equation</span>
+            <span>Apply</span>
           </button>
         </div>
       </div>
@@ -269,14 +269,14 @@ export const StyledBoxModal: React.FC<{
   const [fontFamily, setFontFamily] = useState('Arial');
   const [fontSize, setFontSize] = useState('14pt');
   const [fontStyle, setFontStyle] = useState('bold');
-  const [bodyText, setBodyText] = useState('Custom styled container with border radius, background color, and typography.');
+  const [bodyText, setBodyText] = useState('Sample callout box text.');
 
   const generatedHtml = `<div align="${align}" bgcolor="${bgcolor}" border-color="${borderColor}" border-radius="${borderRadius}" padding="${padding}">
   <font family="${fontFamily}" size="${fontSize}" style="${fontStyle}" color="${textColor}">${bodyText}</font>
 </div>`;
 
   return (
-    <ModalShell open={open} onClose={onClose} title="Styled HTML & CSS Container Builder" width={580}>
+    <ModalShell open={open} onClose={onClose} title="Callout Box" width={540}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
           <label style={fieldLabelStyle}>
@@ -288,12 +288,12 @@ export const StyledBoxModal: React.FC<{
             </select>
           </label>
           <label style={fieldLabelStyle}>
-            <span>Border Radius</span>
+            <span>Radius</span>
             <select className="ribbon-select" value={borderRadius} onChange={(e) => setBorderRadius(e.target.value)}>
-              <option value="0px">0px (Sharp)</option>
-              <option value="6px">6px (Subtle)</option>
-              <option value="10px">10px (Rounded)</option>
-              <option value="18px">18px (Soft)</option>
+              <option value="0px">None</option>
+              <option value="6px">Small</option>
+              <option value="10px">Medium</option>
+              <option value="18px">Large</option>
             </select>
           </label>
           <label style={fieldLabelStyle}>
@@ -308,7 +308,7 @@ export const StyledBoxModal: React.FC<{
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
           <label style={fieldLabelStyle}>
-            <span>Background (bgcolor)</span>
+            <span>Background</span>
             <input type="color" value={bgcolor} onChange={(e) => setBgcolor(e.target.value)} style={colorInputStyle} />
           </label>
           <label style={fieldLabelStyle}>
@@ -323,7 +323,7 @@ export const StyledBoxModal: React.FC<{
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
           <label style={fieldLabelStyle}>
-            <span>&lt;font family&gt;</span>
+            <span>Font</span>
             <select className="ribbon-select" value={fontFamily} onChange={(e) => setFontFamily(e.target.value)}>
               <option value="Arial">Arial</option>
               <option value="Georgia">Georgia</option>
@@ -332,7 +332,7 @@ export const StyledBoxModal: React.FC<{
             </select>
           </label>
           <label style={fieldLabelStyle}>
-            <span>&lt;font size&gt;</span>
+            <span>Size</span>
             <select className="ribbon-select" value={fontSize} onChange={(e) => setFontSize(e.target.value)}>
               <option value="11pt">11pt</option>
               <option value="14pt">14pt</option>
@@ -341,7 +341,7 @@ export const StyledBoxModal: React.FC<{
             </select>
           </label>
           <label style={fieldLabelStyle}>
-            <span>&lt;font style&gt;</span>
+            <span>Style</span>
             <select className="ribbon-select" value={fontStyle} onChange={(e) => setFontStyle(e.target.value)}>
               <option value="normal">normal</option>
               <option value="bold">bold</option>
@@ -353,7 +353,7 @@ export const StyledBoxModal: React.FC<{
         </div>
 
         <label style={fieldLabelStyle}>
-          <span>Container Text</span>
+          <span>Text</span>
           <textarea
             rows={2}
             value={bodyText}
@@ -401,7 +401,7 @@ export const StyledBoxModal: React.FC<{
             }}
           >
             <Check size={15} />
-            <span>Insert Styled Box</span>
+            <span>Insert Box</span>
           </button>
         </div>
       </div>
@@ -517,12 +517,8 @@ const JsFieldModalBody: React.FC<{
   ];
 
   return (
-    <ModalShell open onClose={onClose} title="Dynamic JS Page Field & Counter" width={540}>
+    <ModalShell open onClose={onClose} title="Page Field" width={480}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ui-text-muted)' }}>
-          Insert live JavaScript-style expressions anywhere in a page or header/footer. They evaluate dynamically per page during pagination, preview, printing, and PDF export.
-        </p>
-
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {presets.map((p) => (
             <button
@@ -538,7 +534,7 @@ const JsFieldModalBody: React.FC<{
         </div>
 
         <label style={fieldLabelStyle}>
-          <span>Expression inside {'{{ ... }}'}</span>
+          <span>Expression</span>
           <input
             type="text"
             className="ribbon-input"
@@ -557,7 +553,7 @@ const JsFieldModalBody: React.FC<{
             fontSize: 13,
           }}
         >
-          <strong>Live Evaluation (Page 1):</strong>{' '}
+          <strong>Preview:</strong>{' '}
           <span style={{ color: 'var(--ui-primary)', fontWeight: 600 }}>{sampleOutput}</span>
         </div>
 
@@ -617,14 +613,14 @@ export const ImageModal: React.FC<{
   };
 
   return (
-    <ModalShell open={open} onClose={onClose} title="Insert Image or SVG Vector" width={520}>
+    <ModalShell open={open} onClose={onClose} title="Insert Image" width={500}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <label style={fieldLabelStyle}>
-          <span>Image URL (PNG, JPG, WebP, SVG)</span>
+          <span>Image URL</span>
           <input
             type="text"
             className="ribbon-input"
-            placeholder="https://... or upload below"
+            placeholder="https://..."
             value={url}
             onChange={(e) => {
               setUrl(e.target.value);
@@ -644,12 +640,12 @@ export const ImageModal: React.FC<{
           }}
         >
           <Upload size={15} />
-          <span>Upload Local Image or .svg File</span>
+          <span>Choose File</span>
           <input type="file" accept="image/*,.svg" onChange={handleFile} style={{ display: 'none' }} />
         </label>
 
         <label style={fieldLabelStyle}>
-          <span>Or Paste Raw &lt;svg&gt; Markup</span>
+          <span>SVG Code</span>
           <textarea
             rows={3}
             placeholder="<svg viewBox='0 0 100 100' width='120'>...</svg>"
@@ -695,11 +691,11 @@ export const ImageModal: React.FC<{
         </div>
 
         <label style={fieldLabelStyle}>
-          <span>Optional Figure Caption</span>
+          <span>Caption</span>
           <input
             type="text"
             className="ribbon-input"
-            placeholder="Figure 1: ..."
+            placeholder="Figure caption..."
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
           />
@@ -725,7 +721,7 @@ export const ImageModal: React.FC<{
               onClose();
             }}
           >
-            Insert Media
+            Insert
           </button>
         </div>
       </div>
@@ -756,18 +752,18 @@ const HeaderFooterModalBody: React.FC<{
   const [saveAsDefault, setSaveAsDefault] = useState(false);
 
   return (
-    <ModalShell open onClose={onClose} title="Page Header & Footer Setup" width={620}>
+    <ModalShell open onClose={onClose} title="Header & Footer" width={580}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <p style={{ margin: 0, fontSize: 12, color: 'var(--ui-text-muted)' }}>
-          Customize left, center, and right slots using <code>{'{{page}}'}</code>, <code>{'{{totalPages}}'}</code>, <code>{'{{title}}'}</code>, <code>{'{{date}}'}</code>, or plain custom text.
-        </p>
+        <div style={{ fontSize: 11.5, color: 'var(--ui-text-muted)' }}>
+          Fields: <code>{'{{page}}'}</code>, <code>{'{{totalPages}}'}</code>, <code>{'{{title}}'}</code>, <code>{'{{date}}'}</code>
+        </div>
 
         {/* Header */}
         <div style={{ padding: 12, border: '1px solid var(--ui-border)', borderRadius: 'var(--radius-md)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
             <label style={{ fontWeight: 700, fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" checked={h.enabled} onChange={(e) => setH({ ...h, enabled: e.target.checked })} />
-              Enable Page Header
+              Header
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
@@ -776,7 +772,7 @@ const HeaderFooterModalBody: React.FC<{
                   checked={h.showBorder}
                   onChange={(e) => setH({ ...h, showBorder: e.target.checked })}
                 />
-                Divider Line
+                Border
               </label>
               <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <input
@@ -784,14 +780,14 @@ const HeaderFooterModalBody: React.FC<{
                   checked={h.showOnFirstPage}
                   onChange={(e) => setH({ ...h, showOnFirstPage: e.target.checked })}
                 />
-                Show on Page 1
+                First Page
               </label>
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-            <input className="ribbon-input" placeholder="Left header" aria-label="Left header text" value={h.left} onChange={(e) => setH({ ...h, left: e.target.value })} />
-            <input className="ribbon-input" placeholder="Center header" aria-label="Center header text" value={h.center} onChange={(e) => setH({ ...h, center: e.target.value })} />
-            <input className="ribbon-input" placeholder="Right header" aria-label="Right header text" value={h.right} onChange={(e) => setH({ ...h, right: e.target.value })} />
+            <input className="ribbon-input" placeholder="Left" aria-label="Left header text" value={h.left} onChange={(e) => setH({ ...h, left: e.target.value })} />
+            <input className="ribbon-input" placeholder="Center" aria-label="Center header text" value={h.center} onChange={(e) => setH({ ...h, center: e.target.value })} />
+            <input className="ribbon-input" placeholder="Right" aria-label="Right header text" value={h.right} onChange={(e) => setH({ ...h, right: e.target.value })} />
           </div>
         </div>
 
@@ -800,7 +796,7 @@ const HeaderFooterModalBody: React.FC<{
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
             <label style={{ fontWeight: 700, fontSize: 13.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} />
-              Enable Page Footer
+              Footer
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
@@ -809,7 +805,7 @@ const HeaderFooterModalBody: React.FC<{
                   checked={f.showBorder}
                   onChange={(e) => setF({ ...f, showBorder: e.target.checked })}
                 />
-                Divider Line
+                Border
               </label>
               <label style={{ fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <input
@@ -817,14 +813,14 @@ const HeaderFooterModalBody: React.FC<{
                   checked={f.showOnFirstPage}
                   onChange={(e) => setF({ ...f, showOnFirstPage: e.target.checked })}
                 />
-                Show on Page 1
+                First Page
               </label>
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
-            <input className="ribbon-input" placeholder="Left footer (e.g. blank or title)" aria-label="Left footer text" value={f.left} onChange={(e) => setF({ ...f, left: e.target.value })} />
-            <input className="ribbon-input" placeholder="Center footer" aria-label="Center footer text" value={f.center} onChange={(e) => setF({ ...f, center: e.target.value })} />
-            <input className="ribbon-input" placeholder="Right footer (e.g. Page {{page}} of {{totalPages}})" aria-label="Right footer text" value={f.right} onChange={(e) => setF({ ...f, right: e.target.value })} />
+            <input className="ribbon-input" placeholder="Left" aria-label="Left footer text" value={f.left} onChange={(e) => setF({ ...f, left: e.target.value })} />
+            <input className="ribbon-input" placeholder="Center" aria-label="Center footer text" value={f.center} onChange={(e) => setF({ ...f, center: e.target.value })} />
+            <input className="ribbon-input" placeholder="Right" aria-label="Right footer text" value={f.right} onChange={(e) => setF({ ...f, right: e.target.value })} />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
             <button
@@ -833,7 +829,7 @@ const HeaderFooterModalBody: React.FC<{
               style={{ fontSize: 11.5, border: '1px solid var(--ui-border)' }}
               onClick={() => setF({ ...f, left: '' })}
             >
-              Clear Left Text
+              Clear Left
             </button>
             <button
               type="button"
@@ -841,7 +837,7 @@ const HeaderFooterModalBody: React.FC<{
               style={{ fontSize: 11.5, border: '1px solid var(--ui-border)' }}
               onClick={() => setF({ ...f, enabled: false })}
             >
-              Disable Footer
+              Hide Footer
             </button>
             <button
               type="button"
@@ -849,7 +845,7 @@ const HeaderFooterModalBody: React.FC<{
               style={{ fontSize: 11.5, border: '1px solid var(--ui-border)' }}
               onClick={() => setF({ ...f, enabled: true, left: '{{title}}', center: '', right: 'Page {{page}} of {{totalPages}}' })}
             >
-              Use Document Title + Page #
+              Title + Page #
             </button>
           </div>
         </div>
@@ -873,7 +869,7 @@ const HeaderFooterModalBody: React.FC<{
             checked={saveAsDefault}
             onChange={(e) => setSaveAsDefault(e.target.checked)}
           />
-          <span>Save these header &amp; footer preferences as the default for all new documents</span>
+          <span>Set as default for new documents</span>
         </label>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -888,7 +884,7 @@ const HeaderFooterModalBody: React.FC<{
             }}
           >
             <RotateCcw size={13} />
-            <span>Reset Built-In Defaults</span>
+            <span>Reset</span>
           </button>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="ui-btn" onClick={onClose}>
@@ -905,7 +901,7 @@ const HeaderFooterModalBody: React.FC<{
                 onClose();
               }}
             >
-              Save Header &amp; Footer
+              Save
             </button>
           </div>
         </div>
@@ -928,12 +924,12 @@ export const DesignThemeModal: React.FC<{
   };
 
   return (
-    <ModalShell open={open} onClose={onClose} title="Design & Theme Studio" width={720}>
+    <ModalShell open={open} onClose={onClose} title="Design & Theme" width={680}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Curated Palettes */}
         <div>
           <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)', marginBottom: 8 }}>
-            Curated Studio Palettes
+            Themes
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 8 }}>
             {THEME_PRESETS.map((p) => (
@@ -963,7 +959,7 @@ export const DesignThemeModal: React.FC<{
         {/* Custom UI Colors */}
         <div>
           <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)', marginBottom: 8 }}>
-            Custom UI Colors
+            Colors
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
             <ColorField label="Ribbon Header" value={theme.ribbonBg} onChange={(v) => update({ ribbonBg: v })} />
@@ -982,7 +978,7 @@ export const DesignThemeModal: React.FC<{
         {/* UI Geometry & Document Typography */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
           <label style={fieldLabelStyle}>
-            <span>Surface Mode</span>
+            <span>Appearance</span>
             <select
               className="ribbon-select"
               value={theme.mode}
@@ -993,45 +989,45 @@ export const DesignThemeModal: React.FC<{
             </select>
           </label>
           <label style={fieldLabelStyle}>
-            <span>Corner Radius</span>
+            <span>Corners</span>
             <select
               className="ribbon-select"
               value={theme.radiusStyle}
               onChange={(e) => update({ radiusStyle: e.target.value as RadiusStyle })}
             >
-              <option value="crisp">Crisp (2–4px)</option>
-              <option value="squircle">Squircle (5–13px)</option>
-              <option value="pill">Pill (8–18px)</option>
+              <option value="crisp">Crisp</option>
+              <option value="squircle">Rounded</option>
+              <option value="pill">Pill</option>
             </select>
           </label>
           <label style={fieldLabelStyle}>
-            <span>UI Display Font</span>
+            <span>Interface Font</span>
             <select
               className="ribbon-select"
               value={theme.displayFont}
               onChange={(e) => update({ displayFont: e.target.value })}
             >
-              <option value="'Fraunces', Georgia, serif">Fraunces (Editorial)</option>
-              <option value="'Newsreader', Georgia, serif">Newsreader (Classic)</option>
-              <option value="'Space Grotesk', system-ui, sans-serif">Space Grotesk (Geometric)</option>
+              <option value="'Fraunces', Georgia, serif">Fraunces</option>
+              <option value="'Newsreader', Georgia, serif">Newsreader</option>
+              <option value="'Space Grotesk', system-ui, sans-serif">Space Grotesk</option>
             </select>
           </label>
         </div>
 
         <div style={{ paddingTop: 12, borderTop: '1px solid var(--ui-border)' }}>
           <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)', marginBottom: 8 }}>
-            Document Appearance &amp; Defaults
+            Document Defaults
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.8fr 0.8fr', gap: 12 }}>
             <label style={fieldLabelStyle}>
-              <span>Base Document Font</span>
+              <span>Font</span>
               <FontPickerDropdown
                 value={pageConfig.defaultFontFamily}
                 onChange={(fontVal) => onChangePageConfig({ defaultFontFamily: fontVal })}
               />
             </label>
             <label style={fieldLabelStyle}>
-              <span>Base Font Size</span>
+              <span>Font Size</span>
               <select
                 className="ribbon-select"
                 value={String(pageConfig.defaultFontSizePt)}
@@ -1045,7 +1041,7 @@ export const DesignThemeModal: React.FC<{
               </select>
             </label>
             <ColorField
-              label="Page Paper Color"
+              label="Page Color"
               value={pageConfig.pageBgColor}
               onChange={(v) => onChangePageConfig({ pageBgColor: v })}
             />
@@ -1060,7 +1056,7 @@ export const DesignThemeModal: React.FC<{
             onClick={() => onChangeTheme(THEME_PRESETS[0])}
           >
             <RotateCcw size={14} />
-            <span>Reset Default Theme</span>
+            <span>Reset</span>
           </button>
           <button type="button" className="ui-btn ui-btn-solid" onClick={onClose}>
             <Check size={15} />
@@ -1188,7 +1184,7 @@ export const PdfStudioModal: React.FC<{
             Print Preview
           </span>
           <span style={{ fontSize: 12, opacity: 0.85 }}>
-            {pages.length} {pages.length === 1 ? 'Sheet' : 'Sheets'} · {pageConfig.size} ({pageConfig.orientation})
+            {pages.length} {pages.length === 1 ? 'page' : 'pages'} · {pageConfig.size}
           </span>
         </div>
 
@@ -1209,14 +1205,9 @@ export const PdfStudioModal: React.FC<{
             type="button"
             className="ui-btn ui-btn-accent"
             onClick={() => onPrint(buildDesktopPrintOptions(isElectron))}
-            title={
-              isElectron
-                ? 'Print directly to the selected printer using these settings'
-                : 'Open browser Print Preview'
-            }
           >
             <Printer size={15} strokeWidth={1.75} />
-            <span>{isElectron ? 'Print Now' : 'Print Document...'}</span>
+            <span>{isElectron ? 'Print Now' : 'Print...'}</span>
           </button>
 
           {isElectron && onOpenPdfPreview && (
@@ -1224,7 +1215,6 @@ export const PdfStudioModal: React.FC<{
               type="button"
               className="qat-btn"
               onClick={() => void onOpenPdfPreview()}
-              title="Open rendered PDF in external viewer (supports browser print preview)"
             >
               <ExternalLink size={14} strokeWidth={1.75} />
               <span>PDF Viewer</span>
@@ -1266,7 +1256,7 @@ export const PdfStudioModal: React.FC<{
           }}
         >
           <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)' }}>
-            Printer &amp; Print Options
+            Print Options
           </div>
 
           {printers.length > 0 && (
@@ -1335,20 +1325,14 @@ export const PdfStudioModal: React.FC<{
           )}
 
           {isElectron && (
-            <>
-              <button
-                type="button"
-                className="ui-btn"
-                style={{ border: '1px solid var(--ui-border)', justifyContent: 'center', fontSize: 11.5 }}
-                onClick={() => onPrint(buildDesktopPrintOptions(false))}
-                title="Open native Windows print dialog"
-              >
-                OS Print Dialog...
-              </button>
-              <div style={{ fontSize: 11, color: 'var(--ui-text-muted)', lineHeight: 1.4 }}>
-                Windows 11&apos;s built-in dialog does not display live previews for Electron apps. Preview sheets here with <strong>Print Now</strong>, or use <strong>PDF Viewer</strong>.
-              </div>
-            </>
+            <button
+              type="button"
+              className="ui-btn"
+              style={{ border: '1px solid var(--ui-border)', justifyContent: 'center', fontSize: 11.5 }}
+              onClick={() => onPrint(buildDesktopPrintOptions(false))}
+            >
+              System Print...
+            </button>
           )}
 
           <div style={{ height: 1, background: 'var(--ui-border)' }} />
@@ -1458,21 +1442,6 @@ export const PdfStudioModal: React.FC<{
               <option value="wide">Wide (25 / 32 mm)</option>
             </select>
           </label>
-
-          <div
-            style={{
-              marginTop: 'auto',
-              padding: 10,
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--ui-surface-elevated)',
-              border: '1px solid var(--ui-border)',
-              fontSize: 11.5,
-              color: 'var(--ui-text-muted)',
-              lineHeight: 1.45,
-            }}
-          >
-            Preview every paginated sheet before printing. Use the bottom bar to jump pages or <kbd>Ctrl</kbd>+Scroll to zoom.
-          </div>
         </aside>
 
         <PaginatedViewer
@@ -1623,7 +1592,7 @@ const StockMediaModalBody: React.FC<{
   });
 
   return (
-    <ModalShell open onClose={onClose} title="Stock Images, Vector Illustrations & Clipart" width={820}>
+    <ModalShell open onClose={onClose} title="Stock & Illustrations" width={780}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* Top Mode Tabs + Placement Controls */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
@@ -1634,7 +1603,7 @@ const StockMediaModalBody: React.FC<{
               onClick={() => setTab('stock')}
             >
               <Globe size={14} strokeWidth={1.75} />
-              <span>Online Stock Photos</span>
+              <span>Photos</span>
             </button>
             <button
               type="button"
@@ -1642,7 +1611,7 @@ const StockMediaModalBody: React.FC<{
               onClick={() => setTab('illustrations')}
             >
               <Shapes size={14} strokeWidth={1.75} />
-              <span>Vector Illustrations</span>
+              <span>Illustrations</span>
             </button>
             <button
               type="button"
@@ -1650,7 +1619,7 @@ const StockMediaModalBody: React.FC<{
               onClick={() => setTab('clipart')}
             >
               <Sticker size={14} strokeWidth={1.75} />
-              <span>Clipart &amp; Badges</span>
+              <span>Clipart</span>
             </button>
           </div>
 
@@ -1690,13 +1659,13 @@ const StockMediaModalBody: React.FC<{
                   type="text"
                   className="ribbon-input"
                   style={{ width: '100%', height: 32, paddingLeft: 30 }}
-                  placeholder="Search online stock photography (Wikimedia Commons)..."
+                  placeholder="Search photos..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </div>
               <button type="submit" className="ui-btn ui-btn-solid" style={{ height: 32 }}>
-                Search Photos
+                Search
               </button>
             </form>
 
@@ -1719,15 +1688,15 @@ const StockMediaModalBody: React.FC<{
 
             {loading ? (
               <div style={{ padding: 36, textAlign: 'center', color: 'var(--ui-text-muted)' }}>
-                Searching online stock images...
+                Searching...
               </div>
             ) : errorMsg ? (
               <div style={{ padding: 24, textAlign: 'center', color: 'var(--ui-text-muted)', background: 'var(--ui-surface)', borderRadius: 'var(--radius-md)', border: '1px solid var(--ui-border)' }}>
-                Could not load online stock photos ({errorMsg}). Switch to <strong>Vector Illustrations</strong> or <strong>Clipart &amp; Badges</strong> for offline-ready vector graphics.
+                Could not load photos.
               </div>
             ) : photos.length === 0 ? (
               <div style={{ padding: 28, textAlign: 'center', color: 'var(--ui-text-muted)' }}>
-                No matching stock photos found. Try another keyword.
+                No photos found.
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10, maxHeight: 360, overflowY: 'auto', paddingRight: 4 }}>
@@ -1851,7 +1820,7 @@ export const AboutModal: React.FC<{
       <div>
         <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700 }}>Mark</div>
         <div style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 2 }}>
-          Version 1.0.0 · Rich Word, Markdown &amp; LaTeX Studio
+          Version 1.0.0
         </div>
       </div>
 
@@ -1869,7 +1838,7 @@ export const AboutModal: React.FC<{
           <strong>Publisher:</strong> BladeWorks
         </div>
         <div style={{ fontSize: 11.5, color: 'var(--ui-text-muted)', marginTop: 4 }}>
-          Copyright &copy; 2026 BladeWorks. Built for paginated Markdown, HTML/CSS, KaTeX math, and PDF publishing.
+          Copyright &copy; 2026 BladeWorks
         </div>
       </div>
 
@@ -1885,7 +1854,7 @@ export const AboutModal: React.FC<{
             }}
           >
             <Settings size={14} strokeWidth={1.75} />
-            <span>Settings &amp; Updates</span>
+            <span>Settings</span>
           </button>
         )}
         {onOpenDocs && (
@@ -1899,7 +1868,7 @@ export const AboutModal: React.FC<{
             }}
           >
             <BookOpen size={14} strokeWidth={1.75} />
-            <span>Documentation</span>
+            <span>User Guide</span>
           </button>
         )}
         <button type="button" className="ui-btn ui-btn-solid" onClick={onClose}>
@@ -1953,11 +1922,11 @@ export const CustomizeToolbarModal: React.FC<{
   };
 
   return (
-    <ModalShell open={open} onClose={onClose} title="Customize Quick Access Toolbar & Ribbon" width={540}>
+    <ModalShell open={open} onClose={onClose} title="Customize Toolbar" width={500}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
           <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)', marginBottom: 8 }}>
-            Quick Access Toolbar Commands
+            Quick Access
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {ALL_QAT_OPTIONS.map((opt) => {
@@ -1988,7 +1957,7 @@ export const CustomizeToolbarModal: React.FC<{
 
         <div>
           <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ui-text-muted)', marginBottom: 8 }}>
-            Visible Ribbon Tabs
+            Ribbon Tabs
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {ALL_TAB_OPTIONS.map((tab) => {
@@ -2025,7 +1994,7 @@ export const CustomizeToolbarModal: React.FC<{
             onClick={() => onChange(DEFAULT_TOOLBAR_PREFS)}
           >
             <RotateCcw size={14} />
-            <span>Reset Defaults</span>
+            <span>Reset</span>
           </button>
           <button type="button" className="ui-btn ui-btn-solid" onClick={onClose}>
             <Check size={15} />
@@ -2055,7 +2024,7 @@ export const SpellcheckModal: React.FC<{
   onChange: (next: SpellcheckPreferences) => void;
   onClose: () => void;
 }> = ({ open, prefs, systemLocale, resolvedLocale, onChange, onClose }) => (
-  <ModalShell open={open} onClose={onClose} title="English Spell Checking & Locale" width={480}>
+  <ModalShell open={open} onClose={onClose} title="Spellcheck" width={420}>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <label
         style={{
@@ -2071,7 +2040,7 @@ export const SpellcheckModal: React.FC<{
           fontSize: 13,
         }}
       >
-        <span>Enable English Spell Checking</span>
+        <span>Enable spellcheck</span>
         <input
           type="checkbox"
           checked={prefs.enabled}
@@ -2080,7 +2049,7 @@ export const SpellcheckModal: React.FC<{
       </label>
 
       <label style={fieldLabelStyle}>
-        <span>English Dictionary / Locale</span>
+        <span>Language</span>
         <select
           className="ribbon-select"
           value={prefs.localeMode}
@@ -2098,24 +2067,19 @@ export const SpellcheckModal: React.FC<{
 
       <div
         style={{
-          padding: 12,
+          padding: 10,
           borderRadius: 'var(--radius-sm)',
           background: 'var(--ui-surface)',
           border: '1px solid var(--ui-border)',
-          fontSize: 12.5,
+          fontSize: 12,
           color: 'var(--ui-text-muted)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 8,
         }}
       >
-        <div>
-          <strong>Detected System Locale:</strong> {systemLocale}
-        </div>
-        <div style={{ marginTop: 4 }}>
-          <strong>Active English Dictionary:</strong>{' '}
-          <span style={{ color: 'var(--ui-primary)', fontWeight: 600 }}>{resolvedLocale}</span>
-        </div>
-        <div style={{ marginTop: 6, fontSize: 11.5 }}>
-          Right-click misspelled words in the editor to view spelling suggestions or add words to your dictionary. Code blocks and LaTeX math remain excluded from spellcheck.
-        </div>
+        <span>System: {systemLocale}</span>
+        <span style={{ color: 'var(--ui-primary)', fontWeight: 600 }}>Active: {resolvedLocale}</span>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

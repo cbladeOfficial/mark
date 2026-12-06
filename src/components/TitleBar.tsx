@@ -190,7 +190,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
     <header className="title-bar no-print">
       {/* Left: Brand Mark + Customizable Quick Access Toolbar */}
       <div className="title-bar-left">
-        <div className="brand-lockup" title="Mark — Rich Word & Markdown Studio">
+        <div className="brand-lockup" title="Mark">
           <svg width="21" height="21" viewBox="0 0 32 32" fill="none" aria-hidden="true">
             <rect x="3" y="2" width="22" height="28" rx="4" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="2" />
             <path d="M9 10h10M9 15h10M9 20h6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
@@ -208,7 +208,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             type="button"
             className="qat-btn"
             onClick={onOpenCustomizeToolbar}
-            title="Customize Quick Access Toolbar & Ribbon"
+            title="Customize Toolbar"
             aria-label="Customize Quick Access Toolbar"
           >
             <SlidersHorizontal size={13} strokeWidth={1.75} />
@@ -233,7 +233,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             type="button"
             className={`qat-btn ${viewMode === 'wysiwyg' ? 'active' : ''}`}
             onClick={() => onViewModeChange('wysiwyg')}
-            title="WYSIWYG Word Editor"
+            title="WYSIWYG"
           >
             <FileText size={14} strokeWidth={1.75} />
             <span>WYSIWYG</span>
@@ -242,7 +242,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             type="button"
             className={`qat-btn ${viewMode === 'split' ? 'active' : ''}`}
             onClick={() => onViewModeChange('split')}
-            title="Markdown Source + Live Paginated Viewer"
+            title="Split View"
           >
             <Columns2 size={14} strokeWidth={1.75} />
             <span>Split</span>
@@ -251,7 +251,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             type="button"
             className={`qat-btn ${viewMode === 'markdown' ? 'active' : ''}`}
             onClick={() => onViewModeChange('markdown')}
-            title="Markdown & HTML Source Mode (Paste from other sources)"
+            title="Markdown"
           >
             <Code2 size={14} strokeWidth={1.75} />
             <span>Markdown</span>
@@ -260,7 +260,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
             type="button"
             className={`qat-btn ${viewMode === 'preview' ? 'active' : ''}`}
             onClick={() => onViewModeChange('preview')}
-            title="Paginated Print & Reader Preview"
+            title="Pages"
           >
             <Eye size={14} strokeWidth={1.75} />
             <span>Pages</span>
@@ -271,7 +271,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           type="button"
           className="qat-btn"
           onClick={onOpenThemeDrawer}
-          title="Open Design & Theme Dialog"
+          title="Design & Theme"
         >
           <Palette size={15} strokeWidth={1.75} />
           <span>Design &amp; Theme</span>
@@ -281,8 +281,8 @@ export const TitleBar: React.FC<TitleBarProps> = ({
           type="button"
           className="qat-btn"
           onClick={onOpenSettings}
-          title="Settings & Automatic OTA Updates"
-          aria-label="Settings and Updates"
+          title="Settings"
+          aria-label="Settings"
           style={{ position: 'relative' }}
         >
           <Settings size={15} strokeWidth={1.75} />
@@ -325,7 +325,7 @@ export const TitleBar: React.FC<TitleBarProps> = ({
         />
         <span
           className="autosave-label"
-          title="Projects are saved automatically"
+          title="Auto-saved"
         >
           {saveState === 'saving' ? (
             <>

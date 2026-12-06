@@ -388,22 +388,22 @@ const AIMediaModalBody: React.FC<{
   );
 
   return (
-    <ModalShell open onClose={onClose} title="AI Context Image Finder & Diagram Generator" width={820}>
+    <ModalShell open onClose={onClose} title="AI Media" width={760}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {/* Tabs + Output Controls */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <div style={{ display: 'inline-flex', gap: 4, background: 'var(--ui-surface)', padding: 3, borderRadius: 'var(--radius-md)', border: '1px solid var(--ui-border)' }}>
             <button type="button" className={`ui-btn ${tab === 'finder' ? 'active' : ''}`} onClick={() => setTab('finder')}>
               <Search size={14} />
-              <span>AI Image Finder</span>
+              <span>Find Image</span>
             </button>
             <button type="button" className={`ui-btn ${tab === 'generator' ? 'active' : ''}`} onClick={() => setTab('generator')}>
               <Sparkles size={14} />
-              <span>AI Image Generator</span>
+              <span>Generate</span>
             </button>
             <button type="button" className={`ui-btn ${tab === 'diagram' ? 'active' : ''}`} onClick={() => setTab('diagram')}>
               <Network size={14} />
-              <span>AI Vector Diagram</span>
+              <span>Diagram</span>
             </button>
           </div>
 
@@ -436,7 +436,7 @@ const AIMediaModalBody: React.FC<{
               <input
                 type="text"
                 className="ribbon-input"
-                placeholder="Customize search prompt from document context..."
+                placeholder="Search images..."
                 value={finderQuery}
                 onChange={(e) => setFinderQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && runFinderSearch()}
@@ -456,17 +456,17 @@ const AIMediaModalBody: React.FC<{
               </select>
               <button type="button" className="ui-btn ui-btn-solid" style={{ height: 34 }} onClick={runFinderSearch}>
                 <Search size={14} />
-                <span>Find Images</span>
+                <span>Search</span>
               </button>
             </div>
 
             {finderLoading ? (
               <div style={{ padding: 34, textAlign: 'center', color: 'var(--ui-text-muted)' }}>
-                Searching matching open media for &ldquo;{finderQuery}&rdquo;...
+                Searching...
               </div>
             ) : finderError ? (
               <div style={{ padding: 20, borderRadius: 'var(--radius-md)', border: '1px solid #FCA5A5', background: '#FEF2F2', color: '#991B1B', fontSize: 12.5 }}>
-                {finderError} Try switching to the <strong>AI Vector Diagram</strong> tab for offline diagram synthesis.
+                {finderError}
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: 10, maxHeight: 350, overflowY: 'auto' }}>
@@ -509,7 +509,7 @@ const AIMediaModalBody: React.FC<{
               rows={3}
               value={genPrompt}
               onChange={(e) => setGenPrompt(e.target.value)}
-              placeholder="Write or customize your AI image prompt..."
+              placeholder="Describe the image to generate..."
               style={{ width: '100%', padding: '8px 10px', fontFamily: 'inherit', fontSize: 13 }}
             />
 
@@ -565,14 +565,14 @@ const AIMediaModalBody: React.FC<{
                 <input
                   type="text"
                   className="ribbon-input"
-                  placeholder="Optional Endpoint (OpenAI compatible)"
+                  placeholder="Endpoint URL"
                   value={apiEndpoint}
                   onChange={(e) => setApiEndpoint(e.target.value)}
                 />
                 <input
                   type="password"
                   className="ribbon-input"
-                  placeholder="Optional API Key (blank = free default)"
+                  placeholder="API Key (optional)"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                 />
@@ -581,7 +581,7 @@ const AIMediaModalBody: React.FC<{
 
             {genError && (
               <div style={{ padding: 10, borderRadius: 'var(--radius-sm)', background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', fontSize: 12 }}>
-                {genError} — You can switch to <strong>AI Vector Diagram</strong> for instant offline generation.
+                {genError}
               </div>
             )}
 
@@ -616,12 +616,12 @@ const AIMediaModalBody: React.FC<{
                     }}
                   >
                     <ImageIcon size={14} />
-                    <span>Insert Generated Image</span>
+                    <span>Insert Image</span>
                   </button>
                 </>
               ) : (
                 <div style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', textAlign: 'center' }}>
-                  Click <strong>Generate Image</strong> to synthesize an illustration from your prompt, or open <strong>AI Vector Diagram</strong> for crisp editable diagrams.
+                  Enter a prompt above and click Generate.
                 </div>
               )}
             </div>
@@ -668,10 +668,7 @@ const AIMediaModalBody: React.FC<{
               dangerouslySetInnerHTML={{ __html: synthesizedSvg }}
             />
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 11.5, color: 'var(--ui-text-muted)' }}>
-                Tip: Use arrows (<code>-&gt;</code>), commas, or <code>vs</code> inside your prompt to structure nodes cleanly.
-              </span>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
               <button
                 type="button"
                 className="ui-btn ui-btn-solid"
@@ -681,7 +678,7 @@ const AIMediaModalBody: React.FC<{
                 }}
               >
                 <Check size={14} />
-                <span>Insert Diagram Graphic</span>
+                <span>Insert Diagram</span>
               </button>
             </div>
           </div>

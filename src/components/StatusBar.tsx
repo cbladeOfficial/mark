@@ -43,7 +43,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         <button
           type="button"
           onClick={onOpenSpellcheck}
-          title="English Spell Checking & Locale Settings"
+          title="Spellcheck"
           style={{
             display: 'inline-flex',
             alignItems: 'center',

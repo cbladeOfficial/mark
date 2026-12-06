@@ -153,7 +153,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
           onClick={() => setSection('projects')}
         >
           <FolderOpen size={16} strokeWidth={1.75} />
-          <span>Saved Projects ({projects.length})</span>
+          <span>Documents ({projects.length})</span>
         </button>
 
         <button
@@ -163,7 +163,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
           onClick={() => setSection('new')}
         >
           <FilePlus2 size={16} strokeWidth={1.75} />
-          <span>New from Template</span>
+          <span>Templates</span>
         </button>
 
         <button
@@ -186,7 +186,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
           onClick={() => fileInputRef.current?.click()}
         >
           <Upload size={16} strokeWidth={1.75} />
-          <span>Open File (.md / .json)</span>
+          <span>Open File</span>
         </button>
         <input
           ref={fileInputRef}
@@ -215,7 +215,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
               }}
             >
               <Settings size={16} strokeWidth={1.75} />
-              <span>Settings &amp; Updates</span>
+              <span>Settings</span>
             </button>
           )}
           <button
@@ -228,7 +228,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
             }}
           >
             <BookOpen size={16} strokeWidth={1.75} />
-            <span>Documentation &amp; Guide</span>
+            <span>User Guide</span>
           </button>
           <button
             type="button"
@@ -240,7 +240,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
             }}
           >
             <Info size={16} strokeWidth={1.75} />
-            <span>About Mark</span>
+            <span>About</span>
           </button>
         </div>
       </div>
@@ -250,14 +250,9 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
         {section === 'projects' && (
           <div style={{ maxWidth: 1120 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
-              <div>
-                <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: 0 }}>
-                  Auto-Saved Projects
-                </h1>
-                <p style={{ margin: '4px 0 0', color: 'var(--ui-text-muted)', fontSize: 13 }}>
-                  Every edit is persisted automatically. Open, rename, duplicate, or delete any saved project.
-                </p>
-              </div>
+              <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, margin: 0 }}>
+                Documents
+              </h1>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{ position: 'relative' }}>
                   <Search
@@ -268,7 +263,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                   <input
                     type="text"
                     className="ribbon-input"
-                    placeholder="Search projects..."
+                    placeholder="Search..."
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     style={{ paddingLeft: 30, width: 210, height: 32 }}
@@ -304,12 +299,9 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                   gap: 14,
                 }}
               >
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: 'var(--ui-text)' }}>
-                  No Saved Documents
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--ui-text)' }}>
+                  No Documents
                 </div>
-                <p style={{ margin: 0, maxWidth: 440, fontSize: 13.5, lineHeight: 1.5 }}>
-                  Click <strong>New Blank</strong> to create a fresh document, start from a template, or open an existing Markdown/project file.
-                </p>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
                   <button
                     type="button"
@@ -330,7 +322,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                     onClick={() => setSection('new')}
                   >
                     <FilePlus2 size={15} strokeWidth={1.75} />
-                    <span>Browse Templates</span>
+                    <span>Templates</span>
                   </button>
                   <button
                     type="button"
@@ -354,7 +346,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                   color: 'var(--ui-text-muted)',
                 }}
               >
-                No matching projects found. Create a new document from Templates or import a Markdown file.
+                No matching documents.
               </div>
             ) : (
               <div
@@ -529,7 +521,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                               onClose();
                             }}
                           >
-                            {isCurrent ? 'Continue Editing' : 'Open Project'}
+                            {isCurrent ? 'Continue Editing' : 'Open'}
                           </button>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
                             <button
@@ -584,13 +576,10 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
 
         {section === 'new' && (
           <div style={{ maxWidth: 860 }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: '0 0 6px' }}>
-              Create New Document
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, margin: '0 0 18px' }}>
+              Templates
             </h1>
-            <p style={{ margin: '0 0 22px', color: 'var(--ui-text-muted)', fontSize: 13 }}>
-              Start from a clean canvas or a structured template with LaTeX, HTML containers, and page breaks.
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap: 14 }}>
               {DOCUMENT_TEMPLATES.map((tpl) => (
                 <div
                   key={tpl.id}
@@ -598,7 +587,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                     background: 'var(--ui-surface-elevated)',
                     border: '1px solid var(--ui-border)',
                     borderRadius: 'var(--radius-md)',
-                    padding: 18,
+                    padding: 16,
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
@@ -606,13 +595,8 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                     boxShadow: 'var(--shadow-sm)',
                   }}
                 >
-                  <div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 600 }}>
-                      {tpl.name}
-                    </div>
-                    <p style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 6 }}>
-                      {tpl.description}
-                    </p>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 15.5, fontWeight: 600 }}>
+                    {tpl.name}
                   </div>
                   <button
                     type="button"
@@ -623,7 +607,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
                     }}
                   >
                     <FilePlus2 size={15} strokeWidth={1.75} />
-                    <span>Use Template</span>
+                    <span>Create</span>
                   </button>
                 </div>
               ))}
@@ -633,20 +617,12 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
 
         {section === 'export' && activeProject && (
           <div style={{ maxWidth: 860 }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 26, margin: '0 0 6px' }}>
-              Export &amp; Print Studio
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 24, margin: '0 0 18px' }}>
+              Export &amp; Print
             </h1>
-            <p style={{ margin: '0 0 22px', color: 'var(--ui-text-muted)', fontSize: 13 }}>
-              All exports preserve your exact page breaks, KaTeX equations, custom CSS styles, and resolved page numbers.
-            </p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 14 }}>
               <div style={exportCardStyle}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>Print Preview</div>
-                  <p style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 4 }}>
-                    Inspect every paginated sheet side-by-side before printing on Windows 11, adjust page setup, or export a multi-page <code>.pdf</code>.
-                  </p>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>Print Preview</div>
                 <button
                   type="button"
                   className="ui-btn ui-btn-solid"
@@ -661,12 +637,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
               </div>
 
               <div style={exportCardStyle}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>Print / Vector PDF</div>
-                  <p style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 4 }}>
-                    Print directly from the app with exact <code>@page</code> dimensions and crisp vector math &amp; fonts.
-                  </p>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>Print</div>
                 <button
                   type="button"
                   className="ui-btn ui-btn-accent"
@@ -681,12 +652,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
               </div>
 
               <div style={exportCardStyle}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>Export Markdown (.md)</div>
-                  <p style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 4 }}>
-                    Download portable source with HTML, LaTeX, CSS attributes, and page break markers intact.
-                  </p>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>Markdown (.md)</div>
                 <button type="button" className="ui-btn" style={{ border: '1px solid var(--ui-border)' }} onClick={onExportMarkdown}>
                   <FileCode2 size={15} strokeWidth={1.75} />
                   <span>Download .md</span>
@@ -694,12 +660,7 @@ export const FileBackstage: React.FC<FileBackstageProps> = ({
               </div>
 
               <div style={exportCardStyle}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 15 }}>Export Standalone HTML / Project</div>
-                  <p style={{ fontSize: 12.5, color: 'var(--ui-text-muted)', marginTop: 4 }}>
-                    Save a self-contained printable HTML file or full <code>.markproj.json</code> backup.
-                  </p>
-                </div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>HTML &amp; Project File</div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button type="button" className="ui-btn" style={{ border: '1px solid var(--ui-border)' }} onClick={onExportHtml}>
                     <span>Download .html</span>

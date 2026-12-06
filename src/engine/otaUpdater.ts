@@ -94,9 +94,6 @@ export function getInitialOtaState(prefs: OtaUpdatePreferences): OtaUpdateState 
     builtAt: getAppBuildTimestamp(),
     platform: getCurrentPlatformLabel(),
     lastCheckedAt: prefs.lastCheckedAt,
-    message: prefs.autoCheck
-      ? 'Automatic OTA updates are enabled.'
-      : 'Automatic OTA updates are disabled.',
   };
 }
 
@@ -129,7 +126,7 @@ export async function checkForOtaUpdates(
     currentVersion,
     builtAt,
     platform,
-    message: 'Checking GitHub Releases for updates...',
+    message: 'Checking for updates...',
   };
   onState(checkingState);
 
@@ -138,7 +135,7 @@ export async function checkForOtaUpdates(
       headers: { Accept: 'application/vnd.github+json' },
     });
     if (!resp.ok) {
-      throw new Error(`Release check returned HTTP ${resp.status}`);
+      throw new Error('Could not check for updates.');
     }
     const release = (await resp.json()) as GitHubRelease;
     const asset = selectAssetForClient(release.assets);
@@ -154,7 +151,7 @@ export async function checkForOtaUpdates(
         latestTag: tag,
         releaseUrl: release.html_url,
         lastCheckedAt: nowIso,
-        message: `Mark ${currentVersion} is up to date.`,
+        message: 'You are on the latest version.',
       };
       onState(upToDate);
       return upToDate;
@@ -183,7 +180,7 @@ export async function checkForOtaUpdates(
         downloadUrl: asset.browser_download_url,
         releaseUrl: release.html_url,
         lastCheckedAt: nowIso,
-        message: `Update ${tag} (${asset.name}) is available.`,
+        message: `Update ${tag} is available.`,
       };
       onState(availableState);
 
@@ -201,7 +198,7 @@ export async function checkForOtaUpdates(
       latestTag: tag,
       releaseUrl: release.html_url,
       lastCheckedAt: nowIso,
-      message: `Mark ${currentVersion} is up to date.`,
+      message: 'You are on the latest version.',
     };
     onState(upToDate);
     return upToDate;
@@ -237,7 +234,7 @@ export async function downloadAndStageAndroidOta(
       ...state,
       stage: 'downloading',
       progress: 0,
-      message: `Downloading ${state.assetName || 'Android APK'}...`,
+      message: 'Downloading update...',
     });
 
     listenerHandle = await MarkUpdaterNative.addListener('downloadProgress', (evt) => {
@@ -245,7 +242,7 @@ export async function downloadAndStageAndroidOta(
         ...state,
         stage: 'downloading',
         progress: evt.progress,
-        message: `Downloading ${state.assetName || 'Android APK'} (${evt.progress}%)...`,
+        message: `Downloading update (${evt.progress}%)...`,
       });
     });
 
@@ -263,8 +260,8 @@ export async function downloadAndStageAndroidOta(
       assetDigest: dl.digest,
       needsAndroidPermission: !perm.allowed,
       message: perm.allowed
-        ? `Update ${state.latestTag || ''} verified and ready to install.`
-        : 'APK downloaded & verified. Allow unknown app installs to apply update.',
+        ? 'Update ready to install.'
+        : 'Allow app installs to apply update.',
     };
     onState(readyState);
     return readyState;
@@ -273,7 +270,7 @@ export async function downloadAndStageAndroidOta(
       ...state,
       stage: 'error',
       progress: undefined,
-      message: err instanceof Error ? err.message : 'APK download failed.',
+      message: err instanceof Error ? err.message : 'Download failed.',
     };
     onState(errState);
     return errState;

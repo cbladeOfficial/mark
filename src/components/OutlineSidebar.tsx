@@ -51,7 +51,7 @@ export const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
         {tab === 'outline' ? (
           headings.length === 0 ? (
             <div style={{ padding: 14, color: 'var(--ui-text-muted)', fontSize: 12, textAlign: 'center' }}>
-              Add headings (<code># Heading</code>) to see your document outline here.
+              No headings yet
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

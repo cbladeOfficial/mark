@@ -4,7 +4,6 @@ import {
   Download,
   Palette,
   RefreshCw,
-  ShieldCheck,
   SlidersHorizontal,
   SpellCheck,
 } from 'lucide-react';
@@ -72,14 +71,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         return { text: 'Installing...', bg: '#DCFCE7', color: '#166534' };
       case 'up-to-date':
         return !otaPrefs.autoCheck
-          ? { text: 'Auto-Updates Off', bg: '#E5E7EB', color: '#374151' }
+          ? { text: 'Auto-Update Off', bg: '#E5E7EB', color: '#374151' }
           : { text: 'Up to date', bg: '#DCFCE7', color: '#166534' };
       case 'error':
-        return { text: 'Check Failed', bg: '#FEE2E2', color: '#991B1B' };
+        return { text: 'Failed', bg: '#FEE2E2', color: '#991B1B' };
       default:
         return otaPrefs.autoCheck
-          ? { text: 'Auto-Updates On', bg: '#DCFCE7', color: '#166534' }
-          : { text: 'Auto-Updates Off', bg: '#E5E7EB', color: '#374151' };
+          ? { text: 'Auto-Update On', bg: '#DCFCE7', color: '#166534' }
+          : { text: 'Auto-Update Off', bg: '#E5E7EB', color: '#374151' };
     }
   }, [otaState.stage, otaState.progress, otaState.latestTag, otaPrefs.autoCheck]);
 
@@ -87,24 +86,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     if (otaState.stage === 'ready') {
       if (isAndroid) {
         return otaState.needsAndroidPermission
-          ? 'Allow App Installs & Apply Update'
-          : 'Install Update APK';
+          ? 'Allow App Installs'
+          : 'Install Update';
       }
-      if (isDesktop) return 'Install & Relaunch';
-      return 'Open Update Download';
+      if (isDesktop) return 'Install & Restart';
+      return 'Download Update';
     }
     if (otaState.stage === 'available') {
-      if (isAndroid) return 'Download & Install APK';
-      if (isDesktop) return 'Download Verified Update';
-      return 'Download Latest Release';
+      if (isAndroid || isDesktop) return 'Download Update';
+      return 'Download Update';
     }
     return '';
   }, [otaState.stage, otaState.needsAndroidPermission, isAndroid, isDesktop]);
 
   return (
-    <ModalShell open={open} onClose={onClose} title="Settings & OTA Updates" width={540}>
+    <ModalShell open={open} onClose={onClose} title="Settings" width={480}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {/* Automatic OTA Updates Section */}
         <div
           style={{
             padding: 14,
@@ -113,11 +110,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             border: '1px solid var(--ui-border)',
             display: 'flex',
             flexDirection: 'column',
-            gap: 12,
+            gap: 10,
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-            <div style={{ fontWeight: 700, fontSize: 13.5 }}>Over-The-Air (OTA) Updates</div>
+            <div style={{ fontWeight: 700, fontSize: 13.5 }}>Updates</div>
             <span
               style={{
                 fontSize: 11,
@@ -133,15 +130,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           <label style={toggleRowStyle}>
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 13 }}>Enable Automatic OTA Updates</div>
-              <div style={{ fontSize: 11.5, color: 'var(--ui-text-muted)', marginTop: 2 }}>
-                Automatically check for new Mark updates on startup and in the background.
-              </div>
-            </div>
+            <span style={{ fontWeight: 600, fontSize: 13 }}>Automatic updates</span>
             <input
               type="checkbox"
-              aria-label="Enable Automatic OTA Updates"
+              aria-label="Automatic updates"
               checked={otaPrefs.autoCheck}
               onChange={(e) => onUpdateOtaPrefs({ autoCheck: e.target.checked })}
             />
@@ -153,56 +145,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               opacity: otaPrefs.autoCheck ? 1 : 0.6,
             }}
           >
-            <div>
-              <div style={{ fontWeight: 600, fontSize: 13 }}>
-                Auto-Download &amp; Stage Verified Updates
-              </div>
-              <div style={{ fontSize: 11.5, color: 'var(--ui-text-muted)', marginTop: 2 }}>
-                {isDesktop
-                  ? 'Verify SHA-256 checksum automatically and apply on relaunch or app exit.'
-                  : isAndroid
-                    ? 'Verify SHA-256 APK automatically in cache and prompt Android system installer.'
-                    : 'Notify immediately when a newer release is published.'}
-              </div>
-            </div>
+            <span style={{ fontWeight: 600, fontSize: 13 }}>Download updates automatically</span>
             <input
               type="checkbox"
-              aria-label="Auto-Download and Stage Verified Updates"
+              aria-label="Download updates automatically"
               checked={otaPrefs.autoDownloadAndInstall}
               disabled={!otaPrefs.autoCheck}
               onChange={(e) => onUpdateOtaPrefs({ autoDownloadAndInstall: e.target.checked })}
             />
           </label>
 
-          {/* Status & Progress Box */}
           <div
             style={{
-              padding: 11,
+              padding: 10,
               borderRadius: 'var(--radius-sm)',
               background: 'var(--ui-surface-elevated)',
               border: '1px solid var(--ui-border)',
               fontSize: 12,
               display: 'flex',
               flexDirection: 'column',
-              gap: 6,
+              gap: 4,
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-              <span>
-                <strong>Version:</strong> v{otaState.currentVersion}
-              </span>
-              <span style={{ color: 'var(--ui-text-muted)' }}>
-                <strong>Platform:</strong> {otaState.platform}
-              </span>
-            </div>
-            <div style={{ color: 'var(--ui-text-muted)' }}>
-              <strong>Last Checked:</strong> {lastCheckedLabel}
+              <span>Version {otaState.currentVersion}</span>
+              <span style={{ color: 'var(--ui-text-muted)' }}>Checked: {lastCheckedLabel}</span>
             </div>
             {otaState.message && (
               <div
                 style={{
-                  color: otaState.stage === 'error' ? '#B91C1C' : 'var(--ui-text)',
-                  fontWeight: 500,
+                  color: otaState.stage === 'error' ? '#B91C1C' : 'var(--ui-text-muted)',
+                  fontWeight: otaState.stage === 'error' ? 500 : 400,
                 }}
               >
                 {otaState.message}
@@ -227,12 +200,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     transition: 'width 180ms ease',
                   }}
                 />
-              </div>
-            )}
-            {otaState.assetDigest && otaState.stage === 'ready' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#166534' }}>
-                <ShieldCheck size={13} />
-                <span>SHA-256 Verified Package</span>
               </div>
             )}
           </div>
@@ -263,7 +230,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </div>
 
-        {/* Workspace & Appearance Quick Settings */}
         <div
           style={{
             padding: 12,
@@ -276,7 +242,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           }}
         >
           <div style={{ fontWeight: 700, fontSize: 12.5, color: 'var(--ui-text-muted)' }}>
-            Workspace Preferences
+            Preferences
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {onOpenTheme && (
@@ -290,7 +256,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }}
               >
                 <Palette size={14} />
-                <span>Theme &amp; Typography</span>
+                <span>Theme</span>
               </button>
             )}
             {onOpenSpellcheck && (
@@ -304,7 +270,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }}
               >
                 <SpellCheck size={14} />
-                <span>Spellcheck &amp; Locale</span>
+                <span>Spellcheck</span>
               </button>
             )}
             {onOpenCustomizeToolbar && (
@@ -318,7 +284,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }}
               >
                 <SlidersHorizontal size={14} />
-                <span>Customize Ribbon</span>
+                <span>Toolbar</span>
               </button>
             )}
           </div>

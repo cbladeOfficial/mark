@@ -1580,12 +1580,14 @@ export function App() {
           >
             <div style={{ fontWeight: 700, fontSize: 13 }}>
               {otaState.stage === 'ready'
-                ? `Mark ${otaState.latestTag || ''} Ready to Install`
-                : `Mark ${otaState.latestTag || ''} Update Available`}
+                ? 'Update Ready'
+                : `Update ${otaState.latestTag || ''} Available`}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--ui-text-muted)' }}>
-              {otaState.message}
-            </div>
+            {otaState.message && (
+              <div style={{ fontSize: 12, color: 'var(--ui-text-muted)' }}>
+                {otaState.message}
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
               <button
                 type="button"
@@ -1614,10 +1616,10 @@ export function App() {
               >
                 {otaState.stage === 'ready'
                   ? isAndroidNative()
-                    ? 'Install APK'
+                    ? 'Install'
                     : window.markDesktop?.isElectron
-                      ? 'Install & Relaunch'
-                      : 'Open Release'
+                      ? 'Restart & Update'
+                      : 'Download'
                   : 'Download'}
               </button>
             </div>
