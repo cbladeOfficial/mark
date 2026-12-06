@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import katex from 'katex';
+import { isAndroidNative } from '../utils/androidZoom';
 import {
   X,
   Sigma,
@@ -1098,7 +1099,12 @@ export const PdfStudioModal: React.FC<{
   onBackToEdit,
   exportingProgress,
 }) => {
-  const [previewZoom, setPreviewZoom] = useState(0.75);
+  const [previewZoom, setPreviewZoom] = useState(() => {
+    if (isAndroidNative() && typeof window !== 'undefined' && window.innerWidth <= 768) {
+      return Number(Math.max(0.4, Math.min(0.75, (window.innerWidth - 28) / 794)).toFixed(2));
+    }
+    return 0.75;
+  });
   const [spreadMode, setSpreadMode] = useState<'single' | 'two-up'>('single');
   const [currentPage, setCurrentPage] = useState(1);
   const [printers, setPrinters] = useState<DesktopPrinterInfo[]>([]);
@@ -1474,6 +1480,7 @@ export const PdfStudioModal: React.FC<{
           header={header}
           footer={footer}
           zoom={previewZoom}
+          onZoomChange={setPreviewZoom}
           activePage={clampedPage}
           onPageSelect={setCurrentPage}
           spreadMode={spreadMode}

@@ -11,6 +11,7 @@ import {
   type ContextMenuAction,
   type MediaSelectionInfo,
 } from './EditorContextMenu';
+import { useAndroidPinchZoom } from '../utils/androidZoom';
 
 export interface WysiwygHandle {
   applyCommand: (cmd: RibbonCommand) => void;
@@ -29,6 +30,7 @@ interface WysiwygEditorProps {
   totalPages: number;
   wordCount: number;
   zoom: number;
+  onZoomChange?: (nextZoom: number) => void;
   showRuler: boolean;
   showFormattingGuides: boolean;
   spellcheckEnabled: boolean;
@@ -64,6 +66,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       totalPages,
       wordCount,
       zoom,
+      onZoomChange,
       showRuler,
       showFormattingGuides,
       spellcheckEnabled,
@@ -80,6 +83,7 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
     ref
   ) => {
     const editorRef = useRef<HTMLDivElement | null>(null);
+    const scrollerRef = useRef<HTMLDivElement | null>(null);
     const canvasLayerRef = useRef<HTMLDivElement | null>(null);
     const lastEmittedMdRef = useRef<string | null>(null);
     const savedRangeRef = useRef<Range | null>(null);
@@ -1253,6 +1257,8 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
       }
     };
 
+    useAndroidPinchZoom(scrollerRef, zoom, onZoomChange);
+
     // Ruler marks in cm
     const rulerWidthPx = dims.widthPx;
     const cmPx = 10 * MM_TO_PX;
@@ -1281,10 +1287,19 @@ export const WysiwygEditor = React.forwardRef<WysiwygHandle, WysiwygEditorProps>
     };
 
     return (
-      <div className="desk-scroller">
+      <div className="desk-scroller" ref={scrollerRef}>
         <div
           style={{
             width: Math.round(dims.widthPx * zoom),
+            minHeight:
+              zoom > 1
+                ? Math.round(
+                    Math.max(
+                      dims.heightPx,
+                      sheetHeightPx + dims.marginTopPx + dims.marginBottomPx + 40
+                    ) * zoom
+                  )
+                : undefined,
             margin: '0 auto',
             position: 'relative',
           }}

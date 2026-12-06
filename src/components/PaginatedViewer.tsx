@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { getPageDimensionsPx } from '../styles/themes';
 import type { HeaderFooterConfig, PageConfig, PaginatedPage } from '../types/document';
+import { useAndroidPinchZoom } from '../utils/androidZoom';
 
 interface PaginatedViewerProps {
   pages: PaginatedPage[];
@@ -9,6 +10,7 @@ interface PaginatedViewerProps {
   header: HeaderFooterConfig;
   footer: HeaderFooterConfig;
   zoom: number;
+  onZoomChange?: (nextZoom: number) => void;
   activePage?: number;
   onPageSelect?: (pageNum: number) => void;
   containerRef?: React.RefObject<HTMLDivElement | null>;
@@ -22,6 +24,7 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
   header,
   footer,
   zoom,
+  onZoomChange,
   activePage,
   onPageSelect,
   containerRef,
@@ -38,6 +41,8 @@ export const PaginatedViewer: React.FC<PaginatedViewerProps> = ({
 
   const totalPages = Math.max(1, pages.length);
   const currentPage = Math.max(1, Math.min(totalPages, activePage ?? trackedPage));
+
+  useAndroidPinchZoom(scrollerRef, zoom, onZoomChange);
 
   useEffect(() => {
     return () => {

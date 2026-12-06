@@ -1389,3 +1389,11 @@ html[data-electron='true'] .mark-modal-dialog {
 .markdown-highlight-mirror::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Android-only viewport lock so only document/paginated/print canvases zoom */
+html[data-platform='android'],
+html[data-platform='android'] body,
+html[data-platform='android'] .app-shell {
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+}

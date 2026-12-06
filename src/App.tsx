@@ -74,6 +74,7 @@ import {
 } from './engine/findHighlight';
 import { renderSectionToHtml } from './engine/markdownEngine';
 import type { AICopilotResult } from './engine/aiDocumentEngine';
+import { isAndroidNative } from './utils/androidZoom';
 
 export function App() {
   const [projects, setProjects] = useState<MarkProject[]>(() => loadProjects());
@@ -193,6 +194,15 @@ export function App() {
       const lightOverlayTop = (fileBackstageOpen || projects.length === 0) && uiTheme.mode !== 'dark';
       const symbolColor = lightOverlayTop ? '#000000' : uiTheme.ribbonText;
       window.markDesktop.setTitleBarOverlay?.({ symbolColor }).catch(() => {});
+    } else if (isAndroidNative()) {
+      document.documentElement.dataset.platform = 'android';
+      const viewportMeta = document.querySelector('meta[name="viewport"]');
+      if (viewportMeta) {
+        viewportMeta.setAttribute(
+          'content',
+          'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+        );
+      }
     }
   }, [uiTheme, fileBackstageOpen, projects.length]);
 
@@ -1211,6 +1221,7 @@ export function App() {
               totalPages={pagination.pages.length}
               wordCount={stats.words}
               zoom={zoom}
+              onZoomChange={setZoom}
               showRuler={showRuler}
               showFormattingGuides={showFormattingGuides}
               spellcheckEnabled={spellcheckPrefs.enabled}
@@ -1276,7 +1287,8 @@ export function App() {
                 pageConfig={activeProject.pageConfig}
                 header={activeProject.header}
                 footer={activeProject.footer}
-                zoom={Math.min(zoom, showOutline ? 0.56 : 0.72)}
+                zoom={isAndroidNative() ? zoom : Math.min(zoom, showOutline ? 0.56 : 0.72)}
+                onZoomChange={setZoom}
                 activePage={clampedActivePage}
                 onPageSelect={setActivePage}
                 containerRef={previewScrollerRef}
@@ -1291,6 +1303,7 @@ export function App() {
               header={activeProject.header}
               footer={activeProject.footer}
               zoom={zoom}
+              onZoomChange={setZoom}
               activePage={clampedActivePage}
               onPageSelect={setActivePage}
               containerRef={previewScrollerRef}
