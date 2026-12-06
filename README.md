@@ -17,8 +17,23 @@ Mark combines a desktop ribbon interface with a live Markdown, HTML, CSS, and La
 
 All projects save automatically to local storage, and documents export directly to PDF, standalone HTML, Markdown, or native print with headers, footers, page breaks, and live page counters.
 
+## Screenshots
+
+| WYSIWYG Editor & Ribbon | Split View & Find Highlighting |
+| :---: | :---: |
+| ![Mark WYSIWYG Editor](docs/screenshots/mark-wysiwyg.png) | ![Mark Split View and Find Highlighting](docs/screenshots/mark-split-find.png) |
+
+| Full-Screen Print Preview (2-Up Spread) | Mobile & Android Interface |
+| :---: | :---: |
+| ![Mark Print Preview](docs/screenshots/mark-print-preview.png) | <img src="docs/screenshots/mark-mobile.png" alt="Mark Mobile Interface" width="260" /> |
+
+| Built-in Documentation Reference |
+| :---: |
+| ![Mark Documentation Site](docs/screenshots/mark-docs.png) |
+
 ## Table of contents
 
+- [Screenshots](#screenshots)
 - [Editor modes](#editor-modes)
 - [Supported markup and layout](#supported-markup-and-layout)
 - [Installation](#installation)
@@ -91,7 +106,7 @@ npm run desktop:dist
 
 ## Ribbon and customization
 
-- **Quick Access Toolbar and Ribbon** — Use the toolbar settings button to toggle visible ribbon tabs (`Home`, `Insert`, `Layout`, `View`) and customize Quick Access shortcuts (`Outline`, `Undo`, `Redo`, `New Blank Document`, `Export .md`, `Page Break`, `Print`, `PDF Studio`).
+- **Quick Access Toolbar and Ribbon** — Use the toolbar settings button to toggle visible ribbon tabs (`Home`, `Insert`, `Layout`, `View`) and customize Quick Access shortcuts (`Outline`, `Undo`, `Redo`, `New Blank Document`, `Export .md`, `Page Break`, `Print`, `Print Preview`).
 - **System Font Chooser** — Lists document web fonts and fonts installed on your operating system, rendering each entry in its own typeface inside the dropdown.
 - **Design and Theme Studio** — Switch between curated light and dark palettes or set custom colors for the ribbon, desk, surfaces, text, borders, corner radius style, and base document typography.
 
@@ -122,8 +137,8 @@ npm run desktop:dist
 | `Ctrl+Y` / `Cmd+Shift+Z` | Redo |
 | `Ctrl+S` / `Ctrl+Shift+S` | Save project / Export Markdown |
 | `Ctrl+Alt+N` | New blank document |
-| `Ctrl+F` / `Cmd+F` | Find and replace in Markdown mode |
-| `Ctrl+P` / `Ctrl+Shift+P` | Print document / Open PDF Studio |
+| `Ctrl+F` / `Cmd+F` | Find and replace across WYSIWYG, Pages, Split, and Markdown views |
+| `Ctrl+P` / `Ctrl+Shift+P` | Open Print Preview (`Print Now`, 1-Page / 2-Up spreads, and PDF export) |
 
 ---
 

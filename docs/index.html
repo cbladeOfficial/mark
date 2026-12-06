@@ -106,7 +106,7 @@
         max-width: 1280px;
         margin: 0 auto;
         display: grid;
-        grid-template-columns: 270px 1fr;
+        grid-template-columns: 288px 1fr;
         gap: 28px;
         padding: 28px 24px 64px;
       }
@@ -155,18 +155,31 @@
 
       .nav-link {
         display: block;
-        padding: 6px 10px;
+        padding: 7px 10px 7px 9px;
         border-radius: 6px;
+        border-left: 3px solid transparent;
         font-size: 13.5px;
         font-weight: 500;
+        line-height: 1.38;
         color: var(--text);
+        text-decoration: none;
+        transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
       }
-      .nav-link:hover,
+      .nav-link:hover {
+        background: rgba(20, 83, 45, 0.05);
+        color: var(--primary);
+        text-decoration: none;
+      }
       .nav-link.active {
         background: var(--primary-soft);
         color: var(--primary);
+        border-left-color: var(--primary);
+        text-shadow: 0 0 0.01px currentColor;
         text-decoration: none;
-        font-weight: 600;
+      }
+      .nav-link:focus-visible {
+        outline: 2px solid rgba(20, 83, 45, 0.45);
+        outline-offset: 1px;
       }
 
       .content {
@@ -686,23 +699,70 @@
           });
         }
 
-        if ('IntersectionObserver' in window) {
-          var obs = new IntersectionObserver(
-            function (entries) {
-              entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                  var id = entry.target.getAttribute('id');
-                  navLinks.forEach(function (link) {
-                    link.classList.toggle('active', link.getAttribute('href') === '#' + id);
-                  });
-                }
-              });
-            },
-            { rootMargin: '-20% 0px -65% 0px' }
-          );
-          sections.forEach(function (s) {
-            obs.observe(s);
+        var setActiveId = function (id) {
+          navLinks.forEach(function (link) {
+            link.classList.toggle('active', link.getAttribute('href') === '#' + id);
           });
+        };
+
+        var clickLockId = null;
+        var clickLockTimer = null;
+
+        var updateActiveOnScroll = function () {
+          if (clickLockId) return;
+          var visible = sections.filter(function (s) {
+            return !s.classList.contains('hidden-by-search');
+          });
+          if (visible.length === 0) return;
+
+          var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 16;
+          if (atBottom) {
+            setActiveId(visible[visible.length - 1].getAttribute('id'));
+            return;
+          }
+
+          var currentId = visible[0].getAttribute('id');
+          for (var i = 0; i < visible.length; i++) {
+            var rect = visible[i].getBoundingClientRect();
+            if (rect.top <= 140) {
+              currentId = visible[i].getAttribute('id');
+            } else {
+              break;
+            }
+          }
+          setActiveId(currentId);
+        };
+
+        navLinks.forEach(function (link) {
+          link.addEventListener('click', function () {
+            var href = link.getAttribute('href') || '';
+            if (href.charAt(0) === '#') {
+              var targetId = href.slice(1);
+              clickLockId = targetId;
+              setActiveId(targetId);
+              if (clickLockTimer) window.clearTimeout(clickLockTimer);
+              clickLockTimer = window.setTimeout(function () {
+                clickLockId = null;
+              }, 1300);
+            }
+          });
+        });
+
+        var releaseClickLock = function () {
+          if (clickLockId) {
+            clickLockId = null;
+            if (clickLockTimer) window.clearTimeout(clickLockTimer);
+            updateActiveOnScroll();
+          }
+        };
+        window.addEventListener('wheel', releaseClickLock, { passive: true });
+        window.addEventListener('touchstart', releaseClickLock, { passive: true });
+        window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
+
+        if (window.location.hash && window.location.hash.length > 1) {
+          setActiveId(window.location.hash.slice(1));
+        } else {
+          updateActiveOnScroll();
         }
       })();
     </script>
