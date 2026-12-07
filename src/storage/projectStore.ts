@@ -17,6 +17,17 @@ const TOOLBAR_PREFS_KEY = 'mark_toolbar_prefs_v1';
 const SPELLCHECK_PREFS_KEY = 'mark_spellcheck_prefs_v1';
 const HEADER_FOOTER_DEFAULTS_KEY = 'mark_header_footer_defaults_v1';
 const OTA_PREFS_KEY = 'mark_ota_prefs_v1';
+const PRINTER_PREFS_KEY = 'mark_printer_prefs_v1';
+
+export interface PrinterUsageEntry {
+  count: number;
+  lastUsedAt: number;
+}
+
+export interface PrinterPreferences {
+  lastUsedPrinter?: string;
+  usageCounts: Record<string, PrinterUsageEntry>;
+}
 
 export const DEFAULT_OTA_PREFS: OtaUpdatePreferences = {
   autoCheck: true,
@@ -361,6 +372,128 @@ export function saveOtaPrefs(prefs: OtaUpdatePreferences): void {
   } catch {
     // ignore
   }
+}
+
+export function loadPrinterPrefs(): PrinterPreferences {
+  try {
+    const raw = localStorage.getItem(PRINTER_PREFS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PrinterPreferences>;
+      const cleanCounts: Record<string, PrinterUsageEntry> = {};
+      if (parsed.usageCounts && typeof parsed.usageCounts === 'object') {
+        for (const [name, entry] of Object.entries(parsed.usageCounts)) {
+          if (entry && typeof entry === 'object') {
+            cleanCounts[name] = {
+              count: typeof entry.count === 'number' && Number.isFinite(entry.count) ? Math.max(0, entry.count) : 0,
+              lastUsedAt:
+                typeof entry.lastUsedAt === 'number' && Number.isFinite(entry.lastUsedAt) ? entry.lastUsedAt : 0,
+            };
+          }
+        }
+      }
+      return {
+        lastUsedPrinter: typeof parsed.lastUsedPrinter === 'string' ? parsed.lastUsedPrinter : undefined,
+        usageCounts: cleanCounts,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { usageCounts: {} };
+}
+
+export function savePrinterPrefs(prefs: PrinterPreferences): void {
+  try {
+    localStorage.setItem(PRINTER_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Records printer usage (increments print count when a print job runs, or tracks recent selection).
+ */
+export function recordPrinterUsage(printerName: string, incrementCount = true): PrinterPreferences {
+  const name = printerName.trim();
+  const prefs = loadPrinterPrefs();
+  if (!name) return prefs;
+
+  const prev = prefs.usageCounts[name] || { count: 0, lastUsedAt: 0 };
+  const next: PrinterPreferences = {
+    lastUsedPrinter: name,
+    usageCounts: {
+      ...prefs.usageCounts,
+      [name]: {
+        count: prev.count + (incrementCount ? 1 : 0),
+        lastUsedAt: Date.now(),
+      },
+    },
+  };
+  savePrinterPrefs(next);
+  return next;
+}
+
+/**
+ * Returns printers ordered by recent/most usage first, then OS default.
+ */
+export function sortPrintersByPreference<T extends { name: string; isDefault?: boolean }>(
+  printers: T[],
+  prefs: PrinterPreferences = loadPrinterPrefs()
+): T[] {
+  return printers
+    .map((p, idx) => ({ p, idx }))
+    .sort((a, b) => {
+      const aLast = a.p.name === prefs.lastUsedPrinter ? 1 : 0;
+      const bLast = b.p.name === prefs.lastUsedPrinter ? 1 : 0;
+      if (aLast !== bLast) return bLast - aLast;
+
+      const aUsage = prefs.usageCounts[a.p.name];
+      const bUsage = prefs.usageCounts[b.p.name];
+      const aCount = aUsage?.count || 0;
+      const bCount = bUsage?.count || 0;
+      if (aCount !== bCount) return bCount - aCount;
+
+      const aTime = aUsage?.lastUsedAt || 0;
+      const bTime = bUsage?.lastUsedAt || 0;
+      if (aTime !== bTime) return bTime - aTime;
+
+      const aDef = a.p.isDefault ? 1 : 0;
+      const bDef = b.p.isDefault ? 1 : 0;
+      if (aDef !== bDef) return bDef - aDef;
+
+      return a.idx - b.idx;
+    })
+    .map((item) => item.p);
+}
+
+/**
+ * Picks the recently used printer if present, otherwise the most used printer, OS default, or first available.
+ */
+export function selectPreferredPrinter<T extends { name: string; isDefault?: boolean }>(
+  printers: T[],
+  prefs: PrinterPreferences = loadPrinterPrefs()
+): string {
+  if (printers.length === 0) return '';
+  if (prefs.lastUsedPrinter && printers.some((p) => p.name === prefs.lastUsedPrinter)) {
+    return prefs.lastUsedPrinter;
+  }
+
+  let bestName = '';
+  let bestCount = 0;
+  let bestTime = 0;
+  for (const p of printers) {
+    const stats = prefs.usageCounts[p.name];
+    if (!stats) continue;
+    if (stats.count > bestCount || (stats.count === bestCount && stats.lastUsedAt > bestTime)) {
+      bestName = p.name;
+      bestCount = stats.count;
+      bestTime = stats.lastUsedAt;
+    }
+  }
+  if (bestName) return bestName;
+
+  const def = printers.find((p) => p.isDefault);
+  return (def || printers[0]).name;
 }
 
 export function getDetectedSystemLocale(): string {

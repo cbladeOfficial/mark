@@ -1,5 +1,6 @@
 import type { MarkProject, OtaUpdatePreferences, OtaUpdateState, PaginatedPage } from '../types/document';
 import { getPageDimensionsPx } from '../styles/themes';
+import { recordPrinterUsage } from '../storage/projectStore';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
@@ -164,11 +165,15 @@ export async function printDocument(
 ): Promise<{ ok: boolean; reason?: string }> {
   injectDynamicPrintPageRule(project);
   if (window.markDesktop?.isElectron) {
-    return window.markDesktop.print({
+    const res = await window.markDesktop.print({
       silent: false,
       landscape: project.pageConfig.orientation === 'landscape',
       ...opts,
     });
+    if (res?.ok && opts?.deviceName) {
+      recordPrinterUsage(opts.deviceName, true);
+    }
+    return res;
   }
   window.print();
   return { ok: true };

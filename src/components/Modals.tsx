@@ -46,6 +46,10 @@ import {
   DEFAULT_HEADER,
   DEFAULT_FOOTER,
   saveDefaultHeaderFooter,
+  loadPrinterPrefs,
+  recordPrinterUsage,
+  selectPreferredPrinter,
+  sortPrintersByPreference,
 } from '../storage/projectStore';
 
 export const ModalShell: React.FC<{
@@ -1113,18 +1117,24 @@ export const PdfStudioModal: React.FC<{
 
   useEffect(() => {
     if (!open || !window.markDesktop?.getPrinters) return;
+    let cancelled = false;
     window.markDesktop
       .getPrinters()
       .then((list) => {
-        if (!Array.isArray(list)) return;
-        setPrinters(list);
-        const def = list.find((p) => p.isDefault) || list[0];
-        if (def && !selectedPrinter) {
-          setSelectedPrinter(def.name);
+        if (cancelled || !Array.isArray(list)) return;
+        const prefs = loadPrinterPrefs();
+        const sorted = sortPrintersByPreference(list, prefs);
+        setPrinters(sorted);
+        const preferred = selectPreferredPrinter(sorted, prefs);
+        if (preferred) {
+          setSelectedPrinter(preferred);
         }
       })
       .catch(() => {});
-  }, [open, selectedPrinter]);
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -1265,7 +1275,11 @@ export const PdfStudioModal: React.FC<{
               <select
                 className="ribbon-select"
                 value={selectedPrinter}
-                onChange={(e) => setSelectedPrinter(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSelectedPrinter(next);
+                  recordPrinterUsage(next, false);
+                }}
               >
                 {printers.map((pr) => (
                   <option key={pr.name} value={pr.name}>
