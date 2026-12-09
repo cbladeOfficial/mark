@@ -14,7 +14,7 @@ interface MarkUpdaterNativePlugin {
 }
 
 const MarkUpdaterNative = registerPlugin<MarkUpdaterNativePlugin>('MarkUpdater');
-const GITHUB_LATEST_RELEASE_API = 'https://api.github.com/repos/cbladeOfficial/mark/releases/latest';
+const GITHUB_LATEST_RELEASE_API = 'https://api.github.com/repos/BladeWorks-Organization/mark/releases/latest';
 
 interface GitHubAsset {
   name: string;
@@ -319,6 +319,6 @@ export async function triggerOtaInstallOrDownload(
     }
   }
 
-  const targetUrl = state.downloadUrl || state.releaseUrl || 'https://github.com/cbladeOfficial/mark/releases/latest';
+  const targetUrl = state.downloadUrl || state.releaseUrl || 'https://github.com/BladeWorks-Organization/mark/releases/latest';
   window.open(targetUrl, '_blank', 'noopener,noreferrer');
 }

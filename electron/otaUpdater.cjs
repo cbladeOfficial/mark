@@ -5,7 +5,7 @@ const https = require('https');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 
-const REPO_LATEST_URL = 'https://api.github.com/repos/cbladeOfficial/mark/releases/latest';
+const REPO_LATEST_URL = 'https://api.github.com/repos/BladeWorks-Organization/mark/releases/latest';
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 let configPath = '';

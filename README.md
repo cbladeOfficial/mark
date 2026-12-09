@@ -5,9 +5,9 @@
 A paginated desktop word processor and Markdown studio with WYSIWYG editing, mixed HTML/CSS support, KaTeX math, and direct PDF export.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-14532D.svg?style=flat-square)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/cbladeOfficial/mark?style=flat-square&color=B45309)](https://github.com/cbladeOfficial/mark/releases)
+[![Release](https://img.shields.io/github/v/release/BladeWorks-Organization/mark?style=flat-square&color=B45309)](https://github.com/BladeWorks-Organization/mark/releases)
 [![Documentation](https://img.shields.io/badge/Docs-User%20Guide-14532D.svg?style=flat-square)](docs/index.html)
-[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-374151.svg?style=flat-square)](https://github.com/cbladeOfficial/mark/releases)
+[![Platforms](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-374151.svg?style=flat-square)](https://github.com/BladeWorks-Organization/mark/releases)
 
 </div>
 
@@ -74,14 +74,14 @@ All projects save automatically to local storage, and documents export directly 
 
 ### Desktop installers
 
-Prebuilt desktop installers and mobile builds for Windows (NSIS Setup `.exe` and portable `.exe`), macOS (`.dmg` / `.zip`), Linux (`.AppImage` / `.deb`), and Android (`.apk`) are published on the [Releases page](https://github.com/cbladeOfficial/mark/releases).
+Prebuilt desktop installers and mobile builds for Windows (NSIS Setup `.exe` and portable `.exe`), macOS (`.dmg` / `.zip`), Linux (`.AppImage` / `.deb`), and Android (`.apk`) are published on the [Releases page](https://github.com/BladeWorks-Organization/mark/releases).
 
 ### Build from source
 
 Requires Node.js 20+ and npm.
 
 ```bash
-git clone https://github.com/cbladeOfficial/mark.git
+git clone https://github.com/BladeWorks-Organization/mark.git
 cd mark
 npm install
 ```
@@ -108,7 +108,7 @@ npm run desktop:dist
 
 ## Automatic OTA Updates
 
-Mark includes a cross-platform Over-The-Air (OTA) updater powered by the repository's GitHub Releases (`cbladeOfficial/mark`) with SHA-256 verification and full user control:
+Mark includes a cross-platform Over-The-Air (OTA) updater powered by the repository's GitHub Releases (`BladeWorks-Organization/mark`) with SHA-256 verification and full user control:
 
 - **Where to configure**: Open **Settings** from the Title Bar gear icon, **View -> Settings**, **File -> Settings**, **About -> Settings**, or **Mark Menu -> Settings** on Android phones.
 - **Configurable toggles** (enabled by default, persisted locally):

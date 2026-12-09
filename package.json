@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Mark — Rich Word & Markdown Studio",
-  "homepage": "https://github.com/cbladeOfficial/mark",
+  "homepage": "https://github.com/BladeWorks-Organization/mark",
   "author": "BladeWorks <66473206+cbladeOfficial@users.noreply.github.com>",
   "main": "electron/main.cjs",
   "type": "module",
